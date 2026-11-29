@@ -15,13 +15,12 @@ The current prototype runs directly in a web browser without requiring additiona
 
 ## Project Overview
 
-Quiet Care is a browser-based interactive smart-home simulation exploring how carers identify and respond to safety risks involving older adults living alone.
+Quiet Care is a browser-based interactive smart-home simulation exploring how notification design affects the balance between safety awareness and intrusiveness. Players watch a simulated household as everyday routines and occasional incidents unfold. This lets the group test whether participants can tell routine activity from genuinely important events, and whether the alerts feel helpful, distracting or easy to ignore.
 
-Following positive lecturer feedback, the group prioritized the development of the animated home simulation before introducing household incidents, simulated sensors, severity-based alerts and caregiver monitoring functionality.
-
+Following positive lecturer feedback, the group prioritised developing the animated home simulation first. Household incidents, simulated sensors, severity-based alerts and the notification interface will be added afterwards, so that different levels of alert intrusiveness can be tested with users.
 ## Research Question
 
-How effectively can a smart-home system use severity-based alerts to help carers identify and respond to risks involving older adults living alone, while maintaining trust and minimizing intrusiveness?
+How effectively can a smart-home system use severity-based alerts to help carers identify and respond to risks involving older adults living alone, while maintaining trust and minimizing intrusiveness within the household?
 
 ## Current Prototype
 
@@ -31,10 +30,11 @@ The first interactive prototype was presented on 17 November 2026.
 
 - Isometric four-room apartment containing a bedroom, bathroom, kitchen and living room.
 - Interactive older resident with keyboard-controlled movement.
-- Collision detection and environmental interactions.
+- Basic collision detection and environmental interactions (not yet production-ready).
 - Sleeping and waking functionality.
 - Day, sunset and night cycles.
-- Simulation session tracking and results screen.
+- 3 Days in one session.
+- Login screen, alerts and tasks panel.
 - Browser-based deployment through GitHub Pages.
 
 ### Planned Features
@@ -43,8 +43,7 @@ The first interactive prototype was presented on 17 November 2026.
 - Randomized household safety incidents.
 - Simulated household sensors.
 - Severity-based alerts and notifications.
-- Caregiver monitoring interface and response options.
-- Automatic interaction logging and CSV export for evaluation.
+- Caregiver monitoring interface.
 
 ## Development Roadmap
 
