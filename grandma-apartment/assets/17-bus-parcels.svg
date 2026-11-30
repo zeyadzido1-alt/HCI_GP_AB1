@@ -1,0 +1,239 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 1040" width="1300" height="1040">
+  <g id="parcel-bus">
+    <!-- Ground shadow beneath the bus -->
+    <polygon points="1000,777 1108,723 1064,701 956,755" fill="#2A2547" opacity="0.22" />
+
+    <!-- Exhaust pipe & moving smoke trail from rear -->
+    <g id="exhaust-smoke">
+      <!-- Tailpipe -->
+      <line x1="1098" y1="714" x2="1107" y2="709.5" stroke="#2A2547" stroke-width="4.5" stroke-linecap="round" />
+      <line x1="1098" y1="714" x2="1107" y2="709.5" stroke="#78909C" stroke-width="2.2" stroke-linecap="round" />
+      <circle cx="1107" cy="709.5" r="1.1" fill="#2A2547" />
+
+      <!-- Smoke puffs trailing up & right as bus drives forward -->
+      <g opacity="0.92">
+        <circle cx="1114" cy="706" r="4.5" fill="#ECEFF1" stroke="#2A2547" stroke-width="1.3" />
+      </g>
+      <g opacity="0.8">
+        <circle cx="1125" cy="699" r="6.5" fill="#ECEFF1" stroke="#2A2547" stroke-width="1.3" />
+        <circle cx="1129" cy="695" r="4.5" fill="#FFFFFF" />
+      </g>
+      <g opacity="0.65">
+        <circle cx="1140" cy="690" r="8.5" fill="#E3E8EC" stroke="#2A2547" stroke-width="1.2" />
+        <circle cx="1145" cy="686" r="6" fill="#F5F7F9" />
+      </g>
+      <g opacity="0.48">
+        <circle cx="1158" cy="679" r="10.5" fill="#DCE3E8" stroke="#2A2547" stroke-width="1.1" />
+        <circle cx="1164" cy="674" r="7" fill="#ECEFF1" />
+      </g>
+      <g opacity="0.3">
+        <circle cx="1178" cy="667" r="12" fill="#CFD8DC" stroke="#2A2547" stroke-width="1" />
+      </g>
+
+      <!-- Subtle motion lines behind bus -->
+      <line x1="1114" y1="720" x2="1132" y2="711" stroke="#90A4AE" stroke-width="1.6" stroke-linecap="round" opacity="0.7" />
+      <line x1="1112" y1="686" x2="1128" y2="678" stroke="#90A4AE" stroke-width="1.4" stroke-linecap="round" opacity="0.55" />
+    </g>
+
+    <!-- Far-side front wheel peek -->
+    <ellipse cx="980" cy="743" rx="7" ry="4" transform="rotate(-26.5 980 743)" fill="#2A2547" />
+
+    <!-- Main delivery bus body -->
+    <g id="bus-body">
+      <!-- Cargo box: side wall, front step above cab, roof & roof AC unit -->
+      <polygon points="1028,753 1104,715 1104,653 1028,691" fill="#E8E0D5" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="1028,701 988,681 988,671 1028,691" fill="#D8CFC6" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="1028,691 1104,653 1064,633 988,671" fill="#FAF8F5" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+
+      <!-- Roof vent / AC unit -->
+      <polygon points="1026,662 1046,672 1046,669 1026,659" fill="#D8CFC6" stroke="#2A2547" stroke-width="1.3" stroke-linejoin="round" />
+      <polygon points="1046,672 1066,662 1066,659 1046,669" fill="#C4B9AE" stroke="#2A2547" stroke-width="1.3" stroke-linejoin="round" />
+      <polygon points="1026,659 1046,669 1066,659 1046,649" fill="#FFFFFF" stroke="#2A2547" stroke-width="1.3" stroke-linejoin="round" />
+
+      <!-- Courier stripes on cargo side -->
+      <polygon points="1028,737 1104,699 1104,692 1028,730" fill="#A5523A" stroke="#2A2547" stroke-width="1" stroke-linejoin="round" />
+      <polygon points="1028,730 1104,692 1104,690 1028,728" fill="#FFE082" />
+
+      <!-- Courier parcel emblem on cargo panel -->
+      <g id="bus-logo">
+        <polygon points="1056,695 1074,686 1074,700 1056,709" fill="#FFFFFF" stroke="#2A2547" stroke-width="1.2" stroke-linejoin="round" />
+        <!-- Mini parcel box icon inside emblem -->
+        <polygon points="1060,697.5 1065,700 1065,695.5 1060,693" fill="#D5A770" stroke="#2A2547" stroke-width="0.8" stroke-linejoin="round" />
+        <polygon points="1065,700 1070,697.5 1070,693 1065,695.5" fill="#B88652" stroke="#2A2547" stroke-width="0.8" stroke-linejoin="round" />
+        <polygon points="1060,693 1065,695.5 1070,693 1065,690.5" fill="#EAD0A8" stroke="#2A2547" stroke-width="0.8" stroke-linejoin="round" />
+      </g>
+
+      <!-- Front cab: side wall, sloped nose, front bumper, windshield & cab roof -->
+      <polygon points="1000,767 1028,753 1028,701 1014,708 1004,744 1000,748" fill="#EFE8DF" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="1000,767 960,747 960,728 1000,748" fill="#D8CFC6" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="1000,748 960,728 964,724 1004,744" fill="#FAF8F5" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+
+      <!-- Sloped panoramic windshield -->
+      <polygon points="1004,744 964,724 974,688 1014,708" fill="#D8CFC6" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="1001.8,739.6 967.8,722.6 976.2,692.4 1010.2,709.4" fill="#A5DDF4" stroke="#2A2547" stroke-width="1.5" stroke-linejoin="round" />
+      <polygon points="977,722 983,725 991,699.8 985,696.8" fill="#FFFFFF" opacity="0.55" />
+
+      <!-- Cab roof -->
+      <polygon points="1014,708 1028,701 988,681 974,688" fill="#FAF8F5" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+
+      <!-- Cab side window & door detail -->
+      <polygon points="1006.4,738.8 1024.4,729.8 1024.4,708.8 1015,713.5" fill="#9BD7EC" stroke="#2A2547" stroke-width="1.5" stroke-linejoin="round" />
+      <line x1="1026.5" y1="704" x2="1026.5" y2="751" stroke="#2A2547" stroke-width="1.2" stroke-linecap="round" />
+      <line x1="1020" y1="736" x2="1023.5" y2="734.25" stroke="#2A2547" stroke-width="1.8" stroke-linecap="round" />
+
+      <!-- Side mirror -->
+      <line x1="1008" y1="736" x2="1012" y2="736" stroke="#2A2547" stroke-width="1.5" stroke-linecap="round" />
+      <polygon points="1011,732 1014.5,730.2 1014.5,737.2 1011,739" fill="#37474F" stroke="#2A2547" stroke-width="1.2" stroke-linejoin="round" />
+
+      <!-- Front bumper, grille & headlights -->
+      <polygon points="998,769 958,749 958,743 998,763" fill="#37474F" stroke="#2A2547" stroke-width="1.6" stroke-linejoin="round" />
+      <polygon points="998,769 1008,764 1008,758 998,763" fill="#455A64" stroke="#2A2547" stroke-width="1.6" stroke-linejoin="round" />
+      <polygon points="990,756 970,746 970,738 990,748" fill="#37474F" stroke="#2A2547" stroke-width="1.3" stroke-linejoin="round" />
+      <line x1="988" y1="752.5" x2="972" y2="744.5" stroke="#78909C" stroke-width="1.1" stroke-linecap="round" />
+      <line x1="988" y1="749.5" x2="972" y2="741.5" stroke="#78909C" stroke-width="1.1" stroke-linecap="round" />
+      <polygon points="998,758 992,755 992,750 998,753" fill="#FFF9C4" stroke="#2A2547" stroke-width="1.3" stroke-linejoin="round" />
+      <polygon points="968,743 962,740 962,735 968,738" fill="#FFF9C4" stroke="#2A2547" stroke-width="1.3" stroke-linejoin="round" />
+    </g>
+
+    <!-- Camera-side isometric wheels -->
+    <g id="bus-wheels">
+      <!-- Front wheel -->
+      <g transform="matrix(0.894, -0.447, 0, 1, 1018, 757)">
+        <circle cx="0" cy="0" r="10.2" fill="#2A2547" />
+        <circle cx="-2.2" cy="-0.6" r="8.2" fill="#2A2547" />
+        <circle cx="0" cy="0" r="8.2" fill="#37474F" stroke="#2A2547" stroke-width="1.6" />
+        <circle cx="0" cy="0" r="4.3" fill="#CFD8DC" stroke="#2A2547" stroke-width="1.2" />
+        <circle cx="0" cy="0" r="1.4" fill="#2A2547" />
+      </g>
+
+      <!-- Rear wheel -->
+      <g transform="matrix(0.894, -0.447, 0, 1, 1082, 725)">
+        <circle cx="0" cy="0" r="10.2" fill="#2A2547" />
+        <circle cx="-2.2" cy="-0.6" r="8.2" fill="#2A2547" />
+        <circle cx="0" cy="0" r="8.2" fill="#37474F" stroke="#2A2547" stroke-width="1.6" />
+        <circle cx="0" cy="0" r="4.3" fill="#CFD8DC" stroke="#2A2547" stroke-width="1.2" />
+        <circle cx="0" cy="0" r="1.4" fill="#2A2547" />
+      </g>
+    </g>
+  </g>
+</svg><?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 1040" width="1300" height="1040">
+  <g id="parcel-bus">
+    <!-- Ground shadow beneath the bus -->
+    <polygon points="1000,777 1108,723 1064,701 956,755" fill="#2A2547" opacity="0.22" />
+
+    <!-- Exhaust pipe & moving smoke trail from rear -->
+    <g id="exhaust-smoke">
+      <!-- Tailpipe -->
+      <line x1="1098" y1="714" x2="1107" y2="709.5" stroke="#2A2547" stroke-width="4.5" stroke-linecap="round" />
+      <line x1="1098" y1="714" x2="1107" y2="709.5" stroke="#78909C" stroke-width="2.2" stroke-linecap="round" />
+      <circle cx="1107" cy="709.5" r="1.1" fill="#2A2547" />
+
+      <!-- Smoke puffs trailing up & right as bus drives forward -->
+      <g opacity="0.92">
+        <circle cx="1114" cy="706" r="4.5" fill="#ECEFF1" stroke="#2A2547" stroke-width="1.3" />
+      </g>
+      <g opacity="0.8">
+        <circle cx="1125" cy="699" r="6.5" fill="#ECEFF1" stroke="#2A2547" stroke-width="1.3" />
+        <circle cx="1129" cy="695" r="4.5" fill="#FFFFFF" />
+      </g>
+      <g opacity="0.65">
+        <circle cx="1140" cy="690" r="8.5" fill="#E3E8EC" stroke="#2A2547" stroke-width="1.2" />
+        <circle cx="1145" cy="686" r="6" fill="#F5F7F9" />
+      </g>
+      <g opacity="0.48">
+        <circle cx="1158" cy="679" r="10.5" fill="#DCE3E8" stroke="#2A2547" stroke-width="1.1" />
+        <circle cx="1164" cy="674" r="7" fill="#ECEFF1" />
+      </g>
+      <g opacity="0.3">
+        <circle cx="1178" cy="667" r="12" fill="#CFD8DC" stroke="#2A2547" stroke-width="1" />
+      </g>
+
+      <!-- Subtle motion lines behind bus -->
+      <line x1="1114" y1="720" x2="1132" y2="711" stroke="#90A4AE" stroke-width="1.6" stroke-linecap="round" opacity="0.7" />
+      <line x1="1112" y1="686" x2="1128" y2="678" stroke="#90A4AE" stroke-width="1.4" stroke-linecap="round" opacity="0.55" />
+    </g>
+
+    <!-- Far-side front wheel peek -->
+    <ellipse cx="980" cy="743" rx="7" ry="4" transform="rotate(-26.5 980 743)" fill="#2A2547" />
+
+    <!-- Main delivery bus body -->
+    <g id="bus-body">
+      <!-- Cargo box: side wall, front step above cab, roof & roof AC unit -->
+      <polygon points="1028,753 1104,715 1104,653 1028,691" fill="#E8E0D5" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="1028,701 988,681 988,671 1028,691" fill="#D8CFC6" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="1028,691 1104,653 1064,633 988,671" fill="#FAF8F5" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+
+      <!-- Roof vent / AC unit -->
+      <polygon points="1026,662 1046,672 1046,669 1026,659" fill="#D8CFC6" stroke="#2A2547" stroke-width="1.3" stroke-linejoin="round" />
+      <polygon points="1046,672 1066,662 1066,659 1046,669" fill="#C4B9AE" stroke="#2A2547" stroke-width="1.3" stroke-linejoin="round" />
+      <polygon points="1026,659 1046,669 1066,659 1046,649" fill="#FFFFFF" stroke="#2A2547" stroke-width="1.3" stroke-linejoin="round" />
+
+      <!-- Courier stripes on cargo side -->
+      <polygon points="1028,737 1104,699 1104,692 1028,730" fill="#A5523A" stroke="#2A2547" stroke-width="1" stroke-linejoin="round" />
+      <polygon points="1028,730 1104,692 1104,690 1028,728" fill="#FFE082" />
+
+      <!-- Courier parcel emblem on cargo panel -->
+      <g id="bus-logo">
+        <polygon points="1056,695 1074,686 1074,700 1056,709" fill="#FFFFFF" stroke="#2A2547" stroke-width="1.2" stroke-linejoin="round" />
+        <!-- Mini parcel box icon inside emblem -->
+        <polygon points="1060,697.5 1065,700 1065,695.5 1060,693" fill="#D5A770" stroke="#2A2547" stroke-width="0.8" stroke-linejoin="round" />
+        <polygon points="1065,700 1070,697.5 1070,693 1065,695.5" fill="#B88652" stroke="#2A2547" stroke-width="0.8" stroke-linejoin="round" />
+        <polygon points="1060,693 1065,695.5 1070,693 1065,690.5" fill="#EAD0A8" stroke="#2A2547" stroke-width="0.8" stroke-linejoin="round" />
+      </g>
+
+      <!-- Front cab: side wall, sloped nose, front bumper, windshield & cab roof -->
+      <polygon points="1000,767 1028,753 1028,701 1014,708 1004,744 1000,748" fill="#EFE8DF" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="1000,767 960,747 960,728 1000,748" fill="#D8CFC6" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="1000,748 960,728 964,724 1004,744" fill="#FAF8F5" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+
+      <!-- Sloped panoramic windshield -->
+      <polygon points="1004,744 964,724 974,688 1014,708" fill="#D8CFC6" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="1001.8,739.6 967.8,722.6 976.2,692.4 1010.2,709.4" fill="#A5DDF4" stroke="#2A2547" stroke-width="1.5" stroke-linejoin="round" />
+      <polygon points="977,722 983,725 991,699.8 985,696.8" fill="#FFFFFF" opacity="0.55" />
+
+      <!-- Cab roof -->
+      <polygon points="1014,708 1028,701 988,681 974,688" fill="#FAF8F5" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+
+      <!-- Cab side window & door detail -->
+      <polygon points="1006.4,738.8 1024.4,729.8 1024.4,708.8 1015,713.5" fill="#9BD7EC" stroke="#2A2547" stroke-width="1.5" stroke-linejoin="round" />
+      <line x1="1026.5" y1="704" x2="1026.5" y2="751" stroke="#2A2547" stroke-width="1.2" stroke-linecap="round" />
+      <line x1="1020" y1="736" x2="1023.5" y2="734.25" stroke="#2A2547" stroke-width="1.8" stroke-linecap="round" />
+
+      <!-- Side mirror -->
+      <line x1="1008" y1="736" x2="1012" y2="736" stroke="#2A2547" stroke-width="1.5" stroke-linecap="round" />
+      <polygon points="1011,732 1014.5,730.2 1014.5,737.2 1011,739" fill="#37474F" stroke="#2A2547" stroke-width="1.2" stroke-linejoin="round" />
+
+      <!-- Front bumper, grille & headlights -->
+      <polygon points="998,769 958,749 958,743 998,763" fill="#37474F" stroke="#2A2547" stroke-width="1.6" stroke-linejoin="round" />
+      <polygon points="998,769 1008,764 1008,758 998,763" fill="#455A64" stroke="#2A2547" stroke-width="1.6" stroke-linejoin="round" />
+      <polygon points="990,756 970,746 970,738 990,748" fill="#37474F" stroke="#2A2547" stroke-width="1.3" stroke-linejoin="round" />
+      <line x1="988" y1="752.5" x2="972" y2="744.5" stroke="#78909C" stroke-width="1.1" stroke-linecap="round" />
+      <line x1="988" y1="749.5" x2="972" y2="741.5" stroke="#78909C" stroke-width="1.1" stroke-linecap="round" />
+      <polygon points="998,758 992,755 992,750 998,753" fill="#FFF9C4" stroke="#2A2547" stroke-width="1.3" stroke-linejoin="round" />
+      <polygon points="968,743 962,740 962,735 968,738" fill="#FFF9C4" stroke="#2A2547" stroke-width="1.3" stroke-linejoin="round" />
+    </g>
+
+    <!-- Camera-side isometric wheels -->
+    <g id="bus-wheels">
+      <!-- Front wheel -->
+      <g transform="matrix(0.894, -0.447, 0, 1, 1018, 757)">
+        <circle cx="0" cy="0" r="10.2" fill="#2A2547" />
+        <circle cx="-2.2" cy="-0.6" r="8.2" fill="#2A2547" />
+        <circle cx="0" cy="0" r="8.2" fill="#37474F" stroke="#2A2547" stroke-width="1.6" />
+        <circle cx="0" cy="0" r="4.3" fill="#CFD8DC" stroke="#2A2547" stroke-width="1.2" />
+        <circle cx="0" cy="0" r="1.4" fill="#2A2547" />
+      </g>
+
+      <!-- Rear wheel -->
+      <g transform="matrix(0.894, -0.447, 0, 1, 1082, 725)">
+        <circle cx="0" cy="0" r="10.2" fill="#2A2547" />
+        <circle cx="-2.2" cy="-0.6" r="8.2" fill="#2A2547" />
+        <circle cx="0" cy="0" r="8.2" fill="#37474F" stroke="#2A2547" stroke-width="1.6" />
+        <circle cx="0" cy="0" r="4.3" fill="#CFD8DC" stroke="#2A2547" stroke-width="1.2" />
+        <circle cx="0" cy="0" r="1.4" fill="#2A2547" />
+      </g>
+    </g>
+  </g>
+</svg>

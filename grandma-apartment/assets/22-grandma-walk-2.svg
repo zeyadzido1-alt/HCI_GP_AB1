@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 160" width="140" height="160">
+  <!-- 21-grandmawalk-2.svg: Walk cycle frame 2 (right foot forward, left arm forward) -->
+
+  <g id="shadow">
+    <ellipse cx="72" cy="138" rx="27" ry="9.5" fill="#2A2547" opacity="0.15"/>
+  </g>
+
+  <g id="slippers">
+    <!-- Back/left slipper pushing off behind (#3E2E6A) -->
+    <g transform="rotate(-14 58 130)">
+      <ellipse cx="58" cy="130" rx="7.2" ry="4.6" fill="#3E2E6A" stroke="#2A2547" stroke-width="2"/>
+      <path d="M 54.5 128.8 Q 58.5 127.4, 62 128.8" fill="none" stroke="#5E4896" stroke-width="1.3" stroke-linecap="round"/>
+      <path d="M 54.5 129.2 C 53.5 130.8, 54.5 132.5, 56.2 133.2" fill="none" stroke="#5E4896" stroke-width="1.4" stroke-linecap="round"/>
+    </g>
+    <!-- Front/right slipper stepping forward (#3E2E6A) -->
+    <g transform="rotate(12 83 137)">
+      <ellipse cx="83" cy="137" rx="8.4" ry="5.4" fill="#3E2E6A" stroke="#2A2547" stroke-width="2"/>
+      <path d="M 78.8 135.4 Q 84 133.6, 88 135.4" fill="none" stroke="#5E4896" stroke-width="1.4" stroke-linecap="round"/>
+      <path d="M 89.2 136 C 90.2 138, 89.2 140, 87 140.8" fill="none" stroke="#5E4896" stroke-width="1.5" stroke-linecap="round"/>
+    </g>
+  </g>
+
+  <!-- Right arm swung back behind hip -->
+  <g id="arm-back">
+    <path d="M 86 64 C 94 69, 99 80, 97.5 90.5 C 96 93.5, 91.5 93, 90 89.5 C 90.5 81, 88.5 73, 84 67.5 C 83 65, 84 63.5, 86 64 Z" fill="#8B6FC9" stroke="#2A2547" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M 93.5 73 C 95.5 78.5, 96 84, 95 88.5" fill="none" stroke="#7255B3" stroke-width="1.4" stroke-linecap="round"/>
+    <ellipse cx="94.8" cy="94" rx="3.9" ry="4.2" transform="rotate(-14 94.8 94)" fill="#FFCCBC" stroke="#2A2547" stroke-width="1.8"/>
+  </g>
+
+  <g id="outfit">
+    <!-- Long purple polka-dot dress (#6E4BB5) swaying with right step forward -->
+    <path d="M 55 62 C 53 83, 50 105, 47 125 C 49 128, 54 130, 60 132 C 70 135, 84 136, 94 129 C 91 107, 88 84, 85 62 Z" fill="#6E4BB5" stroke="#2A2547" stroke-width="2" stroke-linejoin="round"/>
+
+    <!-- Dress lower-edge shading -->
+    <path d="M 48 121.5 C 50 124, 53.5 126, 59 127.5 C 69 130, 82 131, 92.5 123 L 93.2 128.5 C 84 135.5, 70 134.5, 60 131.5 C 54 129.5, 49.5 127.5, 47.4 124.8 Z" fill="#573896"/>
+
+    <!-- Dress hem trim & dynamic walking folds -->
+    <path d="M 50 124.5 C 68 132.5, 81 133.5, 91 128" fill="none" stroke="#8C6AD1" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M 59 102 C 58 110, 56 118, 54 123" fill="none" stroke="#533391" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M 69 104 C 71 113, 73 121, 74 128" fill="none" stroke="#8564CC" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M 78 103 C 81 112, 84 120, 86 127" fill="none" stroke="#533391" stroke-width="1.5" stroke-linecap="round"/>
+
+    <!-- White polka dots on the dress -->
+    <circle cx="70" cy="76" r="2.1" fill="#FFFFFF"/>
+    <circle cx="72.5" cy="87" r="2.1" fill="#FFFFFF"/>
+    <circle cx="67" cy="96" r="2.1" fill="#FFFFFF"/>
+    <circle cx="56" cy="106" r="2.2" fill="#FFFFFF"/>
+    <circle cx="65" cy="108" r="2.2" fill="#FFFFFF"/>
+    <circle cx="75" cy="107" r="2.2" fill="#FFFFFF"/>
+    <circle cx="84" cy="108" r="2.2" fill="#FFFFFF"/>
+    <circle cx="56" cy="117" r="2.2" fill="#FFFFFF"/>
+    <circle cx="68" cy="120" r="2.2" fill="#FFFFFF"/>
+    <circle cx="78" cy="120" r="2.2" fill="#FFFFFF"/>
+    <circle cx="88" cy="121" r="2.2" fill="#FFFFFF"/>
+
+    <!-- White blouse collar & gold brooch -->
+    <path d="M 61 60 Q 62 67.5, 70 65.5 Q 67 60.5, 61 60 Z" fill="#FFFFFF" stroke="#2A2547" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="M 79 60 Q 78 67.5, 70 65.5 Q 73 60.5, 79 60 Z" fill="#FFFFFF" stroke="#2A2547" stroke-width="1.5" stroke-linejoin="round"/>
+    <circle cx="70" cy="66.2" r="2.1" fill="#FFE082" stroke="#2A2547" stroke-width="0.9"/>
+
+    <!-- Soft rounded lavender cardigan (#8B6FC9) -->
+    <path d="M 54 62 C 51 73, 49.5 85, 50.5 97 C 55.5 99.5, 61.5 99, 64 96.5 C 63.5 84, 63.5 72.5, 63.5 62.5 C 60 61, 57 61, 54 62 Z" fill="#8B6FC9" stroke="#2A2547" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M 86 62 C 89 73, 90.5 85, 89.5 97 C 84.5 99.5, 78.5 99, 76 96.5 C 76.5 84, 76.5 72.5, 76.5 62.5 C 80 61, 83 61, 86 62 Z" fill="#8B6FC9" stroke="#2A2547" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M 55 66 C 53.5 74, 53 84, 53.5 92.5" fill="none" stroke="#A68DE0" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M 85 66 C 86.5 74, 87 84, 86.5 92.5" fill="none" stroke="#7255B3" stroke-width="1.4" stroke-linecap="round"/>
+  </g>
+
+  <!-- Left arm swung forward across hip -->
+  <g id="arm-front">
+    <path d="M 54.5 63.5 C 47 69, 45.5 81, 49.5 91.5 C 51.5 94, 56 93, 56 89 C 54 81, 54 73, 57.5 67 C 58 64.5, 56.5 63, 54.5 63.5 Z" fill="#8B6FC9" stroke="#2A2547" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M 50 72 C 48.5 77.5, 49.5 83.5, 51.5 88.5" fill="none" stroke="#A68DE0" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M 50.5 90.5 C 52.5 89.5, 54.5 89.5, 55.5 90.5" fill="none" stroke="#2A2547" stroke-width="1.4" stroke-linecap="round"/>
+    <ellipse cx="54" cy="95" rx="4.2" ry="4.4" transform="rotate(-18 54 95)" fill="#FFCCBC" stroke="#2A2547" stroke-width="1.8"/>
+    <path d="M 52.5 94.2 Q 54 95.6, 55.5 94.2" fill="none" stroke="#E89E8B" stroke-width="1" stroke-linecap="round"/>
+  </g>
+
+  <!-- Head, hair & glasses tilted slightly with stride -->
+  <g transform="rotate(2.5 70 55)">
+    <g id="head">
+      <ellipse cx="51" cy="47.5" rx="3" ry="3.8" transform="rotate(-8 51 47.5)" fill="#FFCCBC" stroke="#2A2547" stroke-width="1.6"/>
+      <circle cx="51" cy="51.2" r="1.8" fill="#FFFFFF" stroke="#2A2547" stroke-width="0.9"/>
+      <ellipse cx="89" cy="47.5" rx="3" ry="3.8" transform="rotate(8 89 47.5)" fill="#FFCCBC" stroke="#2A2547" stroke-width="1.6"/>
+      <circle cx="89" cy="51.2" r="1.8" fill="#FFFFFF" stroke="#2A2547" stroke-width="0.9"/>
+
+      <ellipse cx="70" cy="45.5" rx="18.2" ry="16.2" fill="#FFCCBC" stroke="#2A2547" stroke-width="2"/>
+
+      <path d="M 60.5 39.2 Q 63.5 37.5, 66.5 38.8" fill="none" stroke="#90A4AE" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M 74.5 38.8 Q 77.5 37.5, 80.5 39.2" fill="none" stroke="#90A4AE" stroke-width="1.5" stroke-linecap="round"/>
+
+      <circle cx="63.8" cy="45.0" r="2.5" fill="#2A2547"/>
+      <circle cx="62.9" cy="44.1" r="0.9" fill="#FFFFFF"/>
+      <circle cx="77.2" cy="45.0" r="2.5" fill="#2A2547"/>
+      <circle cx="76.3" cy="44.1" r="0.9" fill="#FFFFFF"/>
+
+      <ellipse cx="58.2" cy="50.0" rx="3.4" ry="2.1" fill="#FF8A80" opacity="0.65"/>
+      <ellipse cx="82.4" cy="50.0" rx="3.4" ry="2.1" fill="#FF8A80" opacity="0.65"/>
+
+      <ellipse cx="70.8" cy="48.2" rx="1.6" ry="1.2" fill="#FFA796" stroke="#2A2547" stroke-width="1"/>
+      <path d="M 67.3 52.8 Q 70.6 55.6, 74.0 52.8" fill="none" stroke="#2A2547" stroke-width="1.7" stroke-linecap="round"/>
+    </g>
+
+    <g id="hair">
+      <circle cx="67.5" cy="21" r="8.5" fill="#CFD8DC" stroke="#2A2547" stroke-width="2"/>
+      <path d="M 63.5 21 Q 66.5 16, 71.5 18.5 Q 72.5 23, 68 25" fill="none" stroke="#B0BEC5" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="74.2" cy="24" r="2.2" fill="#FFE082" stroke="#2A2547" stroke-width="1"/>
+
+      <path d="M 52 46 C 49.5 34, 58 26.5, 70 26.5 C 82 26.5, 90.5 34, 88 46 C 86 40, 81 35, 71.5 33.5 C 68.5 35.5, 65 36, 61.5 35 C 56 37, 53.5 41, 52 46 Z" fill="#ECEFF1" stroke="#2A2547" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M 54.5 39 C 57 34.5, 62 32.5, 67.5 32.5" fill="none" stroke="#CFD8DC" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M 74 31.5 C 79.5 32, 84 34.5, 86 39" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/>
+    </g>
+
+    <g id="glasses">
+      <circle cx="63.8" cy="45.0" r="5.0" fill="rgba(255,255,255,0.42)" stroke="#2A2547" stroke-width="1.9"/>
+      <circle cx="77.2" cy="45.0" r="5.0" fill="rgba(255,255,255,0.42)" stroke="#2A2547" stroke-width="1.9"/>
+      <path d="M 68.7 44.6 Q 70.5 43.3, 72.3 44.6" fill="none" stroke="#2A2547" stroke-width="1.8" stroke-linecap="round"/>
+      <line x1="58.8" y1="44.8" x2="52.4" y2="45.5" stroke="#2A2547" stroke-width="1.5" stroke-linecap="round"/>
+      <line x1="82.2" y1="44.8" x2="87.8" y2="45.5" stroke="#2A2547" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M 61.2 43.3 A 3 3 0 0 1 64.0 41.6" fill="none" stroke="#FFFFFF" stroke-width="1.1" stroke-linecap="round"/>
+      <path d="M 74.6 43.3 A 3 3 0 0 1 77.4 41.6" fill="none" stroke="#FFFFFF" stroke-width="1.1" stroke-linecap="round"/>
+    </g>
+  </g>
+</svg>

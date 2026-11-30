@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" class="device-icon">
+  <style>
+    .icon-bg { fill: #FFFFFF; transition: fill 0.2s ease; }
+    .icon-art { transition: opacity 0.2s ease; }
+    .active-signal { transition: opacity 0.2s ease; }
+    .status-led { transition: fill 0.2s ease; }
+    .dim-on-off { transition: fill 0.2s ease; }
+    .toggle-track { fill: #63B55A; transition: fill 0.2s ease; }
+    .toggle-thumb { transition: transform 0.2s ease; }
+
+    .off .icon-bg { fill: #ECEFF1; }
+    .off .icon-art { opacity: 0.55; }
+    .off .active-signal { opacity: 0; }
+    .off .status-led { fill: #90A4AE; }
+    .off .dim-on-off { fill: #B0BEC5; }
+    .off .toggle-track { fill: #B0BEC5; }
+    .off .toggle-thumb { transform: translateX(-12px); }
+  </style>
+
+  <rect class="icon-bg" x="4" y="4" width="88" height="88" rx="20" stroke="#2A2547" stroke-width="2.2"/>
+
+  <g class="icon-art">
+    <!-- Base housing (matching #pill-dispenser) -->
+    <rect x="24" y="40" width="40" height="23" rx="5" fill="#E2DDEF" stroke="#2A2547" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M 52 40 H 59 A 5 5 0 0 1 64 45 V 58 A 5 5 0 0 1 59 63 H 52 Z" fill="#C7C0D8"/>
+
+    <!-- Dispensing chute & pills -->
+    <rect x="29" y="46" width="18" height="12" rx="2.5" fill="#3B7899" stroke="#2A2547" stroke-width="1.5"/>
+    <circle cx="34.5" cy="54" r="2.5" fill="#E8B84B" stroke="#2A2547" stroke-width="1"/>
+    <circle cx="41.5" cy="54" r="2.4" fill="#D94E4E" stroke="#2A2547" stroke-width="1"/>
+
+    <!-- Status LEDs -->
+    <circle class="status-led" cx="55.5" cy="48.5" r="2.3" fill="#63B55A" stroke="#2A2547" stroke-width="1"/>
+    <circle class="dim-on-off" cx="55.5" cy="55" r="1.8" fill="#72C7DC" stroke="#2A2547" stroke-width="0.9"/>
+
+    <!-- Clear pill hopper with colorful pills inside -->
+    <rect x="27" y="20" width="34" height="20" rx="3" fill="#F5F3FA" stroke="#2A2547" stroke-width="1.8"/>
+    <circle cx="34" cy="35" r="3.4" fill="#D94E4E" stroke="#2A2547" stroke-width="1.1"/>
+    <circle cx="41.5" cy="35.5" r="3.5" fill="#E8B84B" stroke="#2A2547" stroke-width="1.1"/>
+    <circle cx="49" cy="35" r="3.4" fill="#63B55A" stroke="#2A2547" stroke-width="1.1"/>
+    <circle cx="55.5" cy="34" r="3.1" fill="#72C7DC" stroke="#2A2547" stroke-width="1.1"/>
+    <circle cx="37" cy="28.5" r="3.3" fill="#72C7DC" stroke="#2A2547" stroke-width="1.1"/>
+    <circle cx="44.5" cy="28.5" r="3.4" fill="#EA8E98" stroke="#2A2547" stroke-width="1.1"/>
+    <circle cx="52" cy="28" r="3.2" fill="#FFFFFF" stroke="#2A2547" stroke-width="1.1"/>
+
+    <!-- Glass overlay & highlight -->
+    <rect x="27" y="20" width="34" height="20" rx="3" fill="#8FD4E6" fill-opacity="0.28" stroke="#2A2547" stroke-width="1.8"/>
+    <line x1="31.5" y1="23.5" x2="31.5" y2="37" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" opacity="0.85"/>
+
+    <!-- Teal dispenser top lid -->
+    <rect x="25" y="15" width="38" height="6.5" rx="3.2" fill="#72C7DC" stroke="#2A2547" stroke-width="1.8"/>
+    <rect x="38" y="12.5" width="12" height="3.5" rx="1.5" fill="#3F99B0" stroke="#2A2547" stroke-width="1.4"/>
+
+    <!-- Active ready sparkle/pulse -->
+    <g class="active-signal">
+      <path d="M 68 20 L 69.5 23 L 72.5 24.5 L 69.5 26 L 68 29 L 66.5 26 L 63.5 24.5 L 66.5 23 Z" fill="#FFE082" stroke="#2A2547" stroke-width="1.1" stroke-linejoin="round"/>
+    </g>
+  </g>
+
+  <!-- Built-in Toggle Switch -->
+  <g class="toggle-switch">
+    <rect class="toggle-track" x="58" y="70" width="26" height="14" rx="7" stroke="#2A2547" stroke-width="1.8"/>
+    <circle class="toggle-thumb" cx="77" cy="77" r="4.6" fill="#FFFFFF" stroke="#2A2547" stroke-width="1.5"/>
+  </g>
+</svg>

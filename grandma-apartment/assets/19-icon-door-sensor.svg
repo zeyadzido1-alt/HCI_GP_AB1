@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" class="device-icon">
+  <style>
+    .icon-bg { fill: #FFFFFF; transition: fill 0.2s ease; }
+    .icon-art { transition: opacity 0.2s ease; }
+    .active-signal { transition: opacity 0.2s ease; }
+    .status-led { transition: fill 0.2s ease; }
+    .dim-on-off { transition: fill 0.2s ease; }
+    .toggle-track { fill: #63B55A; transition: fill 0.2s ease; }
+    .toggle-thumb { transition: transform 0.2s ease; }
+
+    .off .icon-bg { fill: #ECEFF1; }
+    .off .icon-art { opacity: 0.55; }
+    .off .active-signal { opacity: 0; }
+    .off .status-led { fill: #90A4AE; }
+    .off .dim-on-off { fill: #B0BEC5; }
+    .off .toggle-track { fill: #B0BEC5; }
+    .off .toggle-thumb { transform: translateX(-12px); }
+  </style>
+
+  <rect class="icon-bg" x="4" y="4" width="88" height="88" rx="20" stroke="#2A2547" stroke-width="2.2"/>
+
+  <g class="icon-art">
+    <!-- Terracotta door & wooden frame (matching apartment entrance door) -->
+    <rect x="24" y="18" width="32" height="48" rx="2" fill="#8D432E" stroke="#2A2547" stroke-width="2" stroke-linejoin="round"/>
+    <rect x="28" y="22" width="24" height="44" fill="#A5523A" stroke="#2A2547" stroke-width="1.6" stroke-linejoin="round"/>
+    <circle cx="47.5" cy="45" r="2.5" fill="#FFE082" stroke="#2A2547" stroke-width="1.3"/>
+
+    <!-- Magnetic contact door sensor mounted at top-right door/frame seam -->
+    <rect x="44" y="23.5" width="7" height="12" rx="2" fill="#FAF8F5" stroke="#2A2547" stroke-width="1.5"/>
+    <rect class="dim-on-off" x="52.5" y="25" width="5" height="9" rx="1.5" fill="#72C7DC" stroke="#2A2547" stroke-width="1.5"/>
+    <circle class="status-led" cx="47.5" cy="27.5" r="1.6" fill="#63B55A" stroke="#2A2547" stroke-width="0.8"/>
+
+    <!-- Wireless sensor signal arcs -->
+    <g class="active-signal">
+      <path d="M 62 23 A 8 8 0 0 1 62 34" fill="none" stroke="#72C7DC" stroke-width="2.1" stroke-linecap="round"/>
+      <path d="M 66.5 19 A 13 13 0 0 1 66.5 38" fill="none" stroke="#55B2C9" stroke-width="2" stroke-linecap="round"/>
+      <path d="M 71 15.5 A 18 18 0 0 1 71 41.5" fill="none" stroke="#72C7DC" stroke-width="1.8" stroke-linecap="round" opacity="0.8"/>
+    </g>
+  </g>
+
+  <!-- Built-in Toggle Switch -->
+  <g class="toggle-switch">
+    <rect class="toggle-track" x="58" y="70" width="26" height="14" rx="7" stroke="#2A2547" stroke-width="1.8"/>
+    <circle class="toggle-thumb" cx="77" cy="77" r="4.6" fill="#FFFFFF" stroke="#2A2547" stroke-width="1.5"/>
+  </g>
+</svg>

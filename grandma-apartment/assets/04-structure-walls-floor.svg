@@ -1,0 +1,354 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1300 1040" width="1300" height="1040">
+  <defs>
+    <linearGradient id="skyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#C2E9FB" />
+      <stop offset="100%" stop-color="#FFF3E0" />
+    </linearGradient>
+    <linearGradient id="waterGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#72D2E8" />
+      <stop offset="100%" stop-color="#48AED0" />
+    </linearGradient>
+  </defs>
+
+  <g id="foundation-slab">
+    <polygon points="1130,540 650,780 650,808 1130,568" fill="#3B2E3A" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+    <polygon points="410,660 290,720 290,748 410,688" fill="#3B2E3A" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+    <polygon points="290,720 50,600 50,628 290,748" fill="#4A3A48" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+    <polygon points="650,780 410,660 410,688 650,808" fill="#4A3A48" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+    <polygon points="50,600 170,540 170,568 50,628" fill="#4A3A48" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+  </g>
+
+  <g id="back-walls">
+    <polygon points="650,300 890,420 890,300 650,180" fill="#BFE3EE" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+    <line x1="690" y1="320" x2="690" y2="200" stroke="#9CCDD9" stroke-width="1.5" stroke-linecap="round" />
+    <line x1="730" y1="340" x2="730" y2="220" stroke="#9CCDD9" stroke-width="1.5" stroke-linecap="round" />
+    <line x1="770" y1="360" x2="770" y2="240" stroke="#9CCDD9" stroke-width="1.5" stroke-linecap="round" />
+    <line x1="810" y1="380" x2="810" y2="260" stroke="#9CCDD9" stroke-width="1.5" stroke-linecap="round" />
+    <line x1="850" y1="400" x2="850" y2="280" stroke="#9CCDD9" stroke-width="1.5" stroke-linecap="round" />
+    <line x1="650" y1="280" x2="890" y2="400" stroke="#9CCDD9" stroke-width="1.5" stroke-linecap="round" />
+    <line x1="650" y1="260" x2="890" y2="380" stroke="#9CCDD9" stroke-width="1.5" stroke-linecap="round" />
+    <line x1="650" y1="240" x2="890" y2="360" stroke="#9CCDD9" stroke-width="1.5" stroke-linecap="round" />
+    <line x1="650" y1="220" x2="890" y2="340" stroke="#9CCDD9" stroke-width="1.5" stroke-linecap="round" />
+    <line x1="650" y1="200" x2="890" y2="320" stroke="#9CCDD9" stroke-width="1.5" stroke-linecap="round" />
+
+    <polygon points="890,420 1130,540 1130,420 890,300" fill="#F3E6D0" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+    <polygon points="650,180 1130,420 1142,414 662,174" fill="#FAF8F5" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+
+    <polygon points="1002,424 1082,464 1082,420 1002,380" fill="#A5523A" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+    <polygon points="1010,422 1074,454 1074,422 1010,390" fill="#C2E9FB" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+    <line x1="1042" y1="438" x2="1042" y2="406" stroke="#A5523A" stroke-width="2" stroke-linecap="round" />
+    <line x1="1010" y1="406" x2="1074" y2="438" stroke="#A5523A" stroke-width="2" stroke-linecap="round" />
+
+    <polygon points="650,300 470,390 470,270 650,180" fill="#D8CFC6" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+
+    <polygon points="586,276 530,304 530,264 586,236" fill="#A5523A" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+    <polygon points="580,273 536,295 536,267 580,245" fill="#C2E9FB" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+    <line x1="558" y1="284" x2="558" y2="256" stroke="#A5523A" stroke-width="2" stroke-linecap="round" />
+    <line x1="580" y1="259" x2="536" y2="281" stroke="#A5523A" stroke-width="2" stroke-linecap="round" />
+
+    <polygon points="470,390 390,430 390,310 470,270" fill="#D8CFC6" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+
+    <polygon points="458,396 402,424 402,328 458,300" fill="#8D432E" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+    <polygon points="452,393 408,415 408,331 452,309" fill="#A5523A" stroke="#2A2547" stroke-width="1.5" stroke-linejoin="round" />
+    <circle cx="448" cy="357" r="3.5" fill="#FFE082" stroke="#2A2547" stroke-width="1.5" />
+
+    <polygon points="390,430 170,540 170,420 390,310" fill="#F3E6D0" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+    <polygon points="378,436 366,442 366,322 378,316" fill="#E4DCD3" stroke="#E4DCD3" stroke-width="0.5" stroke-linejoin="round" />
+    <polygon points="354,448 342,454 342,334 354,328" fill="#E4DCD3" stroke="#E4DCD3" stroke-width="0.5" stroke-linejoin="round" />
+    <polygon points="330,460 318,466 318,346 330,340" fill="#E4DCD3" stroke="#E4DCD3" stroke-width="0.5" stroke-linejoin="round" />
+    <polygon points="306,472 294,478 294,358 306,352" fill="#E4DCD3" stroke="#E4DCD3" stroke-width="0.5" stroke-linejoin="round" />
+    <polygon points="282,484 270,490 270,370 282,364" fill="#E4DCD3" stroke="#E4DCD3" stroke-width="0.5" stroke-linejoin="round" />
+    <polygon points="258,496 246,502 246,382 258,376" fill="#E4DCD3" stroke="#E4DCD3" stroke-width="0.5" stroke-linejoin="round" />
+    <polygon points="234,508 222,514 222,394 234,388" fill="#E4DCD3" stroke="#E4DCD3" stroke-width="0.5" stroke-linejoin="round" />
+    <polygon points="210,520 198,526 198,406 210,400" fill="#E4DCD3" stroke="#E4DCD3" stroke-width="0.5" stroke-linejoin="round" />
+    <polygon points="186,532 174,538 174,418 186,412" fill="#E4DCD3" stroke="#E4DCD3" stroke-width="0.5" stroke-linejoin="round" />
+    <polygon points="650,180 170,420 158,414 638,174" fill="#FAF8F5" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+
+    <polygon points="346,408 202,480 202,432 346,360" fill="#A5523A" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+    <polygon points="338,406 210,470 210,434 338,370" fill="#C2E9FB" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+    <line x1="274" y1="438" x2="274" y2="402" stroke="#A5523A" stroke-width="2" stroke-linecap="round" />
+    <line x1="338" y1="388" x2="210" y2="452" stroke="#A5523A" stroke-width="2" stroke-linecap="round" />
+  </g>
+
+  <g id="floors">
+    <polygon points="650,300 890,420 710,510 470,390" fill="#BFE3EE" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+    <line x1="690" y1="320" x2="510" y2="410" stroke="#A5D6E4" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="730" y1="340" x2="550" y2="430" stroke="#A5D6E4" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="770" y1="360" x2="590" y2="450" stroke="#A5D6E4" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="810" y1="380" x2="630" y2="470" stroke="#A5D6E4" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="850" y1="400" x2="670" y2="490" stroke="#A5D6E4" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="610" y1="320" x2="850" y2="440" stroke="#A5D6E4" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="570" y1="340" x2="810" y2="460" stroke="#A5D6E4" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="530" y1="360" x2="770" y2="480" stroke="#A5D6E4" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="490" y1="380" x2="730" y2="500" stroke="#A5D6E4" stroke-width="1.2" stroke-linecap="round" />
+
+    <polygon points="890,420 1130,540 870,670 630,550" fill="#F6EBD3" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+    <polygon points="890,420 930,440 890,460 850,440" fill="#FFFFFF" stroke="#EDE2CC" stroke-width="1" stroke-linejoin="round" />
+    <polygon points="810,460 850,480 810,500 770,480" fill="#FFFFFF" stroke="#EDE2CC" stroke-width="1" stroke-linejoin="round" />
+    <polygon points="730,500 770,520 730,540 690,520" fill="#FFFFFF" stroke="#EDE2CC" stroke-width="1" stroke-linejoin="round" />
+    <polygon points="650,540 690,560 670,570 630,550" fill="#FFFFFF" stroke="#EDE2CC" stroke-width="1" stroke-linejoin="round" />
+    <polygon points="890,460 930,480 890,500 850,480" fill="#FFFFFF" stroke="#EDE2CC" stroke-width="1" stroke-linejoin="round" />
+    <polygon points="810,500 850,520 810,540 770,520" fill="#FFFFFF" stroke="#EDE2CC" stroke-width="1" stroke-linejoin="round" />
+    <polygon points="730,540 770,560 730,580 690,560" fill="#FFFFFF" stroke="#EDE2CC" stroke-width="1" stroke-linejoin="round" />
+    <polygon points="970,460 1010,480 970,500 930,480" fill="#FFFFFF" stroke="#EDE2CC" stroke-width="1" stroke-linejoin="round" />
+    <polygon points="890,500 930,520 890,540 850,520" fill="#FFFFFF" stroke="#EDE2CC" stroke-width="1" stroke-linejoin="round" />
+    <polygon points="810,540 850,560 810,580 770,560" fill="#FFFFFF" stroke="#EDE2CC" stroke-width="1" stroke-linejoin="round" />
+    <polygon points="730,580 770,600 750,610 710,590" fill="#FFFFFF" stroke="#EDE2CC" stroke-width="1" stroke-linejoin="round" />
+    <polygon points="970,500 1010,520 970,540 930,520" fill="#FFFFFF" stroke="#EDE2CC" stroke-width="1" stroke-linejoin="round" />
+    <polygon points="890,540 930,560 890,580 850,560" fill="#FFFFFF" stroke="#EDE2CC" stroke-width="1" stroke-linejoin="round" />
+    <polygon points="810,580 850,600 810,620 770,600" fill="#FFFFFF" stroke="#EDE2CC" stroke-width="1" stroke-linejoin="round" />
+    <polygon points="1050,500 1090,520 1050,540 1010,520" fill="#FFFFFF" stroke="#EDE2CC" stroke-width="1" stroke-linejoin="round" />
+    <polygon points="970,540 1010,560 970,580 930,560" fill="#FFFFFF" stroke="#EDE2CC" stroke-width="1" stroke-linejoin="round" />
+    <polygon points="890,580 930,600 890,620 850,600" fill="#FFFFFF" stroke="#EDE2CC" stroke-width="1" stroke-linejoin="round" />
+    <polygon points="810,620 850,640 830,650 790,630" fill="#FFFFFF" stroke="#EDE2CC" stroke-width="1" stroke-linejoin="round" />
+    <polygon points="1050,540 1090,560 1050,580 1010,560" fill="#FFFFFF" stroke="#EDE2CC" stroke-width="1" stroke-linejoin="round" />
+    <polygon points="970,580 1010,600 970,620 930,600" fill="#FFFFFF" stroke="#EDE2CC" stroke-width="1" stroke-linejoin="round" />
+    <polygon points="890,620 930,640 890,660 850,640" fill="#FFFFFF" stroke="#EDE2CC" stroke-width="1" stroke-linejoin="round" />
+
+    <polygon points="470,390 750,530 670,570 390,430" fill="#D9A066" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+    <polygon points="630,550 670,570 610,600 570,580" fill="#D9A066" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+    <line x1="458" y1="396" x2="738" y2="536" stroke="#C68A52" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="438" y1="406" x2="718" y2="546" stroke="#C68A52" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="418" y1="416" x2="698" y2="556" stroke="#C68A52" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="398" y1="426" x2="678" y2="566" stroke="#C68A52" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="618" y1="556" x2="658" y2="576" stroke="#C68A52" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="598" y1="566" x2="638" y2="586" stroke="#C68A52" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="578" y1="576" x2="618" y2="596" stroke="#C68A52" stroke-width="1.2" stroke-linecap="round" />
+
+    <polygon points="390,430 630,550 410,660 170,540" fill="#D9A066" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+    <line x1="370" y1="440" x2="610" y2="560" stroke="#C68A52" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="350" y1="450" x2="590" y2="570" stroke="#C68A52" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="330" y1="460" x2="570" y2="580" stroke="#C68A52" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="310" y1="470" x2="550" y2="590" stroke="#C68A52" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="290" y1="480" x2="530" y2="600" stroke="#C68A52" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="270" y1="490" x2="510" y2="610" stroke="#C68A52" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="250" y1="500" x2="490" y2="620" stroke="#C68A52" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="230" y1="510" x2="470" y2="630" stroke="#C68A52" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="210" y1="520" x2="450" y2="640" stroke="#C68A52" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="190" y1="530" x2="430" y2="650" stroke="#C68A52" stroke-width="1.2" stroke-linecap="round" />
+
+    <polygon points="670,570 870,670 650,780 450,680" fill="#D9A066" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+    <line x1="650" y1="580" x2="850" y2="680" stroke="#C68A52" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="630" y1="590" x2="830" y2="690" stroke="#C68A52" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="610" y1="600" x2="810" y2="700" stroke="#C68A52" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="590" y1="610" x2="790" y2="710" stroke="#C68A52" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="570" y1="620" x2="770" y2="720" stroke="#C68A52" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="550" y1="630" x2="750" y2="730" stroke="#C68A52" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="530" y1="640" x2="730" y2="740" stroke="#C68A52" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="510" y1="650" x2="710" y2="750" stroke="#C68A52" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="490" y1="660" x2="690" y2="760" stroke="#C68A52" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="470" y1="670" x2="670" y2="770" stroke="#C68A52" stroke-width="1.2" stroke-linecap="round" />
+
+    <polygon points="170,540 410,660 290,720 50,600" fill="#D8CFC6" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+    <line x1="210" y1="560" x2="90" y2="620" stroke="#C0B5AA" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="250" y1="580" x2="130" y2="640" stroke="#C0B5AA" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="290" y1="600" x2="170" y2="660" stroke="#C0B5AA" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="330" y1="620" x2="210" y2="680" stroke="#C0B5AA" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="370" y1="640" x2="250" y2="700" stroke="#C0B5AA" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="130" y1="560" x2="370" y2="680" stroke="#C0B5AA" stroke-width="1.2" stroke-linecap="round" />
+    <line x1="90" y1="580" x2="330" y2="700" stroke="#C0B5AA" stroke-width="1.2" stroke-linecap="round" />
+  </g>
+
+  <!-- Low room divisions & wide open door frames (back-to-front isometric order) -->
+  <g id="room-divisions">
+    <!-- Bathroom / Kitchen low division -->
+    <g class="low-division">
+      <polygon points="710,507 716,510 716,484 710,481" fill="#EAE4DC" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="716,510 893,421.5 893,395.5 716,484" fill="#D2C9BE" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="887,392.5 893,395.5 716,484 710,481" fill="#FAF8F5" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+    </g>
+
+    <!-- Bathroom / Hallway low division (left of door frame) -->
+    <g class="low-division">
+      <polygon points="467,391.5 535,425.5 535,399.5 467,365.5" fill="#EAE4DC" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="535,425.5 541,422.5 541,396.5 535,399.5" fill="#D2C9BE" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="473,362.5 541,396.5 535,399.5 467,365.5" fill="#FAF8F5" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+    </g>
+
+    <!-- Bathroom wide door frame (no door) -->
+    <g class="wide-door-frame">
+      <!-- Left jamb -->
+      <polygon points="534,426 539,428.5 539,362.5 534,360" fill="#8D432E" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="539,428.5 547,424.5 547,358.5 539,362.5" fill="#723321" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+      <!-- Right jamb -->
+      <polygon points="605,461.5 610,464 610,398 605,395.5" fill="#8D432E" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="610,464 618,460 618,394 610,398" fill="#723321" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+      <!-- Top lintel -->
+      <polygon points="534,360 610,398 610,390 534,352" fill="#8D432E" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="610,398 618,394 618,386 610,390" fill="#723321" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="542,348 618,386 610,390 534,352" fill="#A5523A" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+    </g>
+
+    <!-- Bathroom / Hallway low division (right of door frame, closing to Kitchen corner) -->
+    <g class="low-division">
+      <polygon points="611,463.5 750,533 750,507 611,437.5" fill="#EAE4DC" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="750,533 756,530 756,504 750,507" fill="#D2C9BE" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="617,434.5 756,504 750,507 611,437.5" fill="#FAF8F5" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+    </g>
+
+    <!-- Hallway / Living room low division (extended on the left side up to the corner door frame) -->
+    <g class="low-division">
+      <polygon points="387,431.5 587,531.5 587,505.5 387,405.5" fill="#EAE4DC" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="587,531.5 593,528.5 593,502.5 587,505.5" fill="#D2C9BE" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="393,402.5 593,502.5 587,505.5 387,405.5" fill="#FAF8F5" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+    </g>
+
+    <!-- Connected corner door frames: Living room, Kitchen, and Bedroom touching at the corner -->
+    <g class="wide-door-frame-cluster">
+      <!-- Kitchen back jamb -->
+      <polygon points="738,532 746,536 746,470 738,466" fill="#8D432E" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="746,536 751,533.5 751,467.5 746,470" fill="#723321" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+
+      <!-- Living room left jamb -->
+      <polygon points="586,532 591,534.5 591,468.5 586,466" fill="#8D432E" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="591,534.5 599,530.5 599,464.5 591,468.5" fill="#723321" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+
+      <!-- Shared center corner post (connects Living room, Kitchen, and Bedroom frames) -->
+      <polygon points="662,570 670,574 670,508 662,504" fill="#8D432E" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="670,574 678,570 678,504 670,508" fill="#723321" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+
+      <!-- Kitchen / Bedroom low division -->
+      <polygon points="671,573.5 867,671.5 867,645.5 671,547.5" fill="#EAE4DC" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="867,671.5 873,668.5 873,642.5 867,645.5" fill="#D2C9BE" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="677,544.5 873,642.5 867,645.5 671,547.5" fill="#FAF8F5" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+
+      <!-- Bedroom front jamb -->
+      <polygon points="595,603.5 603,607.5 603,541.5 595,537.5" fill="#8D432E" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="603,607.5 608,605 608,539 603,541.5" fill="#723321" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+
+      <!-- Unified T-shaped top lintel across all three touching door frames -->
+      <polygon points="586,466 662,504 662,496 586,458" fill="#8D432E" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="595,537.5 603,541.5 603,533.5 595,529.5" fill="#8D432E" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="603,541.5 751,467.5 751,459.5 603,533.5" fill="#723321" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+      <polygon points="743,455.5 751,459.5 603,533.5 595,529.5 662,496 586,458 594,454 670,492" fill="#A5523A" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+    </g>
+  </g>
+
+  <g id="balcony-pergola-arch">
+    <polygon points="182,542 194,548 194,460 182,454" fill="#8D432E" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" /><polygon points="206,542 194,548 194,460 206,454" fill="#723321" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" /><polygon points="194,448 206,454 194,460 182,454" fill="#A5523A" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+    <polygon points="394,648 406,654 406,566 394,560" fill="#8D432E" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" /><polygon points="418,648 406,654 406,566 418,560" fill="#723321" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" /><polygon points="406,554 418,560 406,566 394,560" fill="#A5523A" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+    <polygon points="182,454 406,566 406,554.8 182,442.8" fill="#8D432E" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" /><polygon points="418,560 406,566 406,554.8 418,548.8" fill="#723321" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" /><polygon points="194,436.8 418,548.8 406,554.8 182,442.8" fill="#A5523A" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+  </g>
+
+  <!-- Living room / Bedroom low division -->
+  <g class="low-division">
+    <polygon points="453,675.5 459,678.5 459,652.5 453,649.5" fill="#EAE4DC" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+    <polygon points="459,678.5 602,607 602,581 459,652.5" fill="#D2C9BE" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+    <polygon points="596,578 602,581 459,652.5 453,649.5" fill="#FAF8F5" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" />
+  </g>
+
+  <g id="balcony-railing">
+    <line x1="50" y1="600" x2="50" y2="560" stroke="#2A2547" stroke-width="2.5" stroke-linecap="round" />
+    <line x1="68" y1="609" x2="68" y2="569" stroke="#2A2547" stroke-width="2.5" stroke-linecap="round" />
+    <line x1="86" y1="618" x2="86" y2="578" stroke="#2A2547" stroke-width="2.5" stroke-linecap="round" />
+    <line x1="104" y1="627" x2="104" y2="587" stroke="#2A2547" stroke-width="2.5" stroke-linecap="round" />
+    <line x1="122" y1="636" x2="122" y2="596" stroke="#2A2547" stroke-width="2.5" stroke-linecap="round" />
+    <line x1="140" y1="645" x2="140" y2="605" stroke="#2A2547" stroke-width="2.5" stroke-linecap="round" />
+    <line x1="158" y1="654" x2="158" y2="614" stroke="#2A2547" stroke-width="2.5" stroke-linecap="round" />
+    <line x1="176" y1="663" x2="176" y2="623" stroke="#2A2547" stroke-width="2.5" stroke-linecap="round" />
+    <line x1="194" y1="672" x2="194" y2="632" stroke="#2A2547" stroke-width="2.5" stroke-linecap="round" />
+    <line x1="212" y1="681" x2="212" y2="641" stroke="#2A2547" stroke-width="2.5" stroke-linecap="round" />
+    <line x1="230" y1="690" x2="230" y2="650" stroke="#2A2547" stroke-width="2.5" stroke-linecap="round" />
+    <line x1="248" y1="699" x2="248" y2="659" stroke="#2A2547" stroke-width="2.5" stroke-linecap="round" />
+    <line x1="266" y1="708" x2="266" y2="668" stroke="#2A2547" stroke-width="2.5" stroke-linecap="round" />
+    <line x1="284" y1="717" x2="284" y2="677" stroke="#2A2547" stroke-width="2.5" stroke-linecap="round" />
+    <line x1="170" y1="540" x2="170" y2="500" stroke="#2A2547" stroke-width="2.5" stroke-linecap="round" />
+    <line x1="152" y1="549" x2="152" y2="509" stroke="#2A2547" stroke-width="2.5" stroke-linecap="round" />
+    <line x1="134" y1="558" x2="134" y2="518" stroke="#2A2547" stroke-width="2.5" stroke-linecap="round" />
+    <line x1="116" y1="567" x2="116" y2="527" stroke="#2A2547" stroke-width="2.5" stroke-linecap="round" />
+    <line x1="98" y1="576" x2="98" y2="536" stroke="#2A2547" stroke-width="2.5" stroke-linecap="round" />
+    <line x1="80" y1="585" x2="80" y2="545" stroke="#2A2547" stroke-width="2.5" stroke-linecap="round" />
+    <line x1="62" y1="594" x2="62" y2="554" stroke="#2A2547" stroke-width="2.5" stroke-linecap="round" />
+    <line x1="410" y1="660" x2="410" y2="620" stroke="#2A2547" stroke-width="2.5" stroke-linecap="round" />
+    <line x1="392" y1="669" x2="392" y2="629" stroke="#2A2547" stroke-width="2.5" stroke-linecap="round" />
+    <line x1="374" y1="678" x2="374" y2="638" stroke="#2A2547" stroke-width="2.5" stroke-linecap="round" />
+    <line x1="356" y1="687" x2="356" y2="647" stroke="#2A2547" stroke-width="2.5" stroke-linecap="round" />
+    <line x1="338" y1="696" x2="338" y2="656" stroke="#2A2547" stroke-width="2.5" stroke-linecap="round" />
+    <line x1="320" y1="705" x2="320" y2="665" stroke="#2A2547" stroke-width="2.5" stroke-linecap="round" />
+    <line x1="302" y1="714" x2="302" y2="674" stroke="#2A2547" stroke-width="2.5" stroke-linecap="round" />
+    <line x1="170" y1="500" x2="50" y2="560" stroke="#2A2547" stroke-width="5" stroke-linecap="round" />
+    <line x1="50" y1="560" x2="290" y2="680" stroke="#2A2547" stroke-width="5" stroke-linecap="round" />
+    <line x1="290" y1="680" x2="410" y2="620" stroke="#2A2547" stroke-width="5" stroke-linecap="round" />
+    <circle cx="58" cy="567.2" r="3" fill="#FFF9C4" stroke="#2A2547" stroke-width="1" />
+    <circle cx="73.2" cy="574.8" r="3" fill="#FFF9C4" stroke="#2A2547" stroke-width="1" />
+    <circle cx="88.4" cy="582.4" r="3" fill="#FFF9C4" stroke="#2A2547" stroke-width="1" />
+    <circle cx="103.6" cy="590" r="3" fill="#FFF9C4" stroke="#2A2547" stroke-width="1" />
+    <circle cx="118.8" cy="597.6" r="3" fill="#FFF9C4" stroke="#2A2547" stroke-width="1" />
+    <circle cx="134" cy="605.2" r="3" fill="#FFF9C4" stroke="#2A2547" stroke-width="1" />
+    <circle cx="149.2" cy="612.8" r="3" fill="#FFF9C4" stroke="#2A2547" stroke-width="1" />
+    <circle cx="164.4" cy="620.4" r="3" fill="#FFF9C4" stroke="#2A2547" stroke-width="1" />
+    <circle cx="179.6" cy="628" r="3" fill="#FFF9C4" stroke="#2A2547" stroke-width="1" />
+    <circle cx="194.8" cy="635.6" r="3" fill="#FFF9C4" stroke="#2A2547" stroke-width="1" />
+    <circle cx="210" cy="643.2" r="3" fill="#FFF9C4" stroke="#2A2547" stroke-width="1" />
+    <circle cx="225.2" cy="650.8" r="3" fill="#FFF9C4" stroke="#2A2547" stroke-width="1" />
+    <circle cx="240.4" cy="658.4" r="3" fill="#FFF9C4" stroke="#2A2547" stroke-width="1" />
+    <circle cx="255.6" cy="666" r="3" fill="#FFF9C4" stroke="#2A2547" stroke-width="1" />
+    <circle cx="270.8" cy="673.6" r="3" fill="#FFF9C4" stroke="#2A2547" stroke-width="1" />
+    <circle cx="286" cy="681.2" r="3" fill="#FFF9C4" stroke="#2A2547" stroke-width="1" />
+  </g>
+
+  <g class="perimeter-block"><polygon points="447.2,681.4 468,691.8 468,667.8 447.2,657.4" fill="#E4E0F0" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" /><polygon points="476.8,687.4 468,691.8 468,667.8 476.8,663.4" fill="#C9C3DD" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" /><polygon points="456,653 476.8,663.4 468,667.8 447.2,657.4" fill="#FFFFFF" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" /></g>
+  <g class="perimeter-block"><polygon points="623.2,769.4 644,779.8 644,755.8 623.2,745.4" fill="#E4E0F0" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" /><polygon points="652.8,775.4 644,779.8 644,755.8 652.8,751.4" fill="#C9C3DD" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" /><polygon points="632,741 652.8,751.4 644,755.8 623.2,745.4" fill="#FFFFFF" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" /></g>
+  <g class="perimeter-block"><polygon points="647.2,775.4 656,779.8 656,755.8 647.2,751.4" fill="#E4E0F0" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" /><polygon points="676.8,769.4 656,779.8 656,755.8 676.8,745.4" fill="#C9C3DD" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" /><polygon points="668,741 676.8,745.4 656,755.8 647.2,751.4" fill="#FFFFFF" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" /></g>
+
+  <g id="room-labels">
+    <g class="room-pill" transform="translate(750, 350)">
+      <rect x="-36" y="-13" width="72" height="24" rx="12" fill="#FFFFFF" stroke="#2A2547" stroke-width="2" />
+      <text x="0" y="4" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#2A2547">Bathroom</text>
+    </g>
+    <g class="room-pill" transform="translate(902, 490)">
+      <rect x="-32.75" y="-13" width="65.5" height="24" rx="12" fill="#FFFFFF" stroke="#2A2547" stroke-width="2" />
+      <text x="0" y="4" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#2A2547">Kitchen</text>
+    </g>
+    <g class="room-pill" transform="translate(650, 472)">
+      <rect x="-32.75" y="-13" width="65.5" height="24" rx="12" fill="#FFFFFF" stroke="#2A2547" stroke-width="2" />
+      <text x="0" y="4" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#2A2547">Hallway</text>
+    </g>
+    <g class="room-pill" transform="translate(482, 460)">
+      <rect x="-45.75" y="-13" width="91.5" height="24" rx="12" fill="#FFFFFF" stroke="#2A2547" stroke-width="2" />
+      <text x="0" y="4" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#2A2547">Living room</text>
+    </g>
+    <g class="room-pill" transform="translate(738, 588)">
+      <rect x="-32.75" y="-13" width="65.5" height="24" rx="12" fill="#FFFFFF" stroke="#2A2547" stroke-width="2" />
+      <text x="0" y="4" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#2A2547">Bedroom</text>
+    </g>
+    <g class="room-pill" transform="translate(250, 580)">
+      <rect x="-32.75" y="-13" width="65.5" height="24" rx="12" fill="#FFFFFF" stroke="#2A2547" stroke-width="2" />
+      <text x="0" y="4" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="600" fill="#2A2547">Balcony</text>
+    </g>
+  </g>
+
+  <g id="door-lock">
+    <!-- Reinforced steel escutcheon plate & engaged deadbolt into door frame -->
+    <polygon points="444.5,342.5 451.5,339 451.5,362 444.5,365.5" fill="#78909C" stroke="#2A2547" stroke-width="1.4" stroke-linejoin="round" />
+    <polygon points="451.5,343 456.5,340.5 456.5,344 451.5,346.5" fill="#B0BEC5" stroke="#2A2547" stroke-width="1.2" stroke-linejoin="round" />
+    <circle cx="448" cy="344.5" r="2" fill="#CFD8DC" stroke="#2A2547" stroke-width="1.1" />
+    <line x1="448" y1="343.6" x2="448" y2="345.4" stroke="#2A2547" stroke-width="1" stroke-linecap="round" />
+
+    <!-- Subtle isometric drop shadow of padlock against door -->
+    <polygon points="439,367 453,360 455.5,378.5 441.5,385.5" fill="#2A2547" opacity="0.28" />
+
+    <!-- 3D isometric gunmetal padlock body hanging beneath doorknob -->
+    <polygon points="440,367 443,368.5 443,384.5 440,383" fill="#607D8B" stroke="#2A2547" stroke-width="1.5" stroke-linejoin="round" />
+    <polygon points="440,367 454,360 457,361.5 443,368.5" fill="#90A4AE" stroke="#2A2547" stroke-width="1.5" stroke-linejoin="round" />
+    <ellipse cx="444.3" cy="366.3" rx="1.6" ry="0.9" fill="#2A2547" />
+    <ellipse cx="452.7" cy="362.1" rx="1.6" ry="0.9" fill="#2A2547" />
+    <polygon points="443,368.5 457,361.5 457,377.5 443,384.5" fill="#455A64" stroke="#2A2547" stroke-width="1.6" stroke-linejoin="round" />
+
+    <!-- Recessed dark emblem plate & isometric gold "L" logo -->
+    <polygon points="445,369.8 455,364.7 455,376.3 445,381.3" fill="#2B3445" stroke="#2A2547" stroke-width="0.9" stroke-linejoin="round" />
+    <polygon points="447,370.4 449,369.4 449,375.5 453.2,373.4 453.2,375.7 447,378.8" fill="#FFE082" />
+
+    <!-- Hardened steel shackle looping around the doorknob neck -->
+    <path d="M 444.3,366.3 L 444.3,356.5 C 444.3,349.5 452.7,345.5 452.7,352.5 L 452.7,362.1" fill="none" stroke="#2A2547" stroke-width="3.6" stroke-linecap="butt" />
+    <path d="M 444.3,366.3 L 444.3,356.5 C 444.3,349.5 452.7,345.5 452.7,352.5 L 452.7,362.1" fill="none" stroke="#CFD8DC" stroke-width="1.8" stroke-linecap="butt" />
+    <path d="M 444.3,360 L 444.3,356.5 C 444.3,351.2 447.5,348.7 450.2,348.7" fill="none" stroke="#FFFFFF" stroke-width="0.8" stroke-linecap="round" opacity="0.9" />
+
+    <!-- Brass doorknob stem & head seated in front of the shackle loop -->
+    <line x1="446.5" y1="356" x2="448" y2="357" stroke="#2A2547" stroke-width="3.6" stroke-linecap="round" />
+    <line x1="446.5" y1="356" x2="448" y2="357" stroke="#D49A2A" stroke-width="1.8" stroke-linecap="round" />
+    <circle cx="448" cy="357" r="3.5" fill="#F6C343" stroke="#2A2547" stroke-width="1.5" />
+    <circle cx="447.2" cy="356.1" r="1.3" fill="#FFF9C4" />
+  </g>
+</svg>

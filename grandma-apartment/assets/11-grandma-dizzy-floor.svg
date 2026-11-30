@@ -1,0 +1,149 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 140" width="220" height="140">
+  <!-- 13-grandma-sitting-floor.svg: dizzy chibi grandma sitting on the floor with spiral eyes -->
+
+  <g id="shadow">
+    <ellipse cx="106" cy="113" rx="44" ry="13" transform="rotate(8 106 113)" fill="#2A2547" opacity="0.15"/>
+  </g>
+
+  <g id="slippers">
+    <!-- Back/upper dark purple slipper (#3E2E6A) -->
+    <g transform="rotate(12 136 104)">
+      <ellipse cx="136" cy="104" rx="7.5" ry="5" fill="#3E2E6A" stroke="#2A2547" stroke-width="2"/>
+      <path d="M 131 101 Q 135 100, 139 102" fill="none" stroke="#5E4896" stroke-width="1.4" stroke-linecap="round"/>
+      <path d="M 130 101.5 C 128.5 103.5, 128.5 106.5, 130.5 108" fill="none" stroke="#5E4896" stroke-width="1.6" stroke-linecap="round"/>
+    </g>
+    <!-- Front/lower dark purple slipper (#3E2E6A) -->
+    <g transform="rotate(20 126 116)">
+      <ellipse cx="126" cy="116" rx="8" ry="5.2" fill="#3E2E6A" stroke="#2A2547" stroke-width="2"/>
+      <path d="M 121 113 Q 125 112, 130 114" fill="none" stroke="#5E4896" stroke-width="1.4" stroke-linecap="round"/>
+      <path d="M 119.5 113.5 C 118 115.5, 118.2 118.5, 120.5 120" fill="none" stroke="#5E4896" stroke-width="1.6" stroke-linecap="round"/>
+    </g>
+  </g>
+
+  <g id="outfit">
+    <!-- Long purple polka-dot dress (#6E4BB5) pooled on the floor around her seated legs -->
+    <path d="M 88 76 C 81 86, 77 101, 82 110 C 90 117, 107 119, 122 115 C 129 113, 133 107, 132 101 C 129 94, 120 88, 114 76 Z" fill="#6E4BB5" stroke="#2A2547" stroke-width="2" stroke-linejoin="round"/>
+
+    <!-- Dress lower-edge shading where it rests on the floor -->
+    <path d="M 82 106 C 90 115, 108 117, 123 113 C 128 111, 131 107, 131 103 C 125 110, 111 113, 97 111 C 89 110, 84 108, 82 106 Z" fill="#573896"/>
+
+    <!-- Gentle folds & knee highlights -->
+    <path d="M 105 90 C 112 92, 119 96, 123 102" fill="none" stroke="#8564CC" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M 96 96 C 94 103, 95 109, 98 113" fill="none" stroke="#533391" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M 111 98 C 112 104, 114 109, 117 113" fill="none" stroke="#533391" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M 122 114 C 126 112, 129 109, 131 105" fill="none" stroke="#8C6AD1" stroke-width="1.5" stroke-linecap="round"/>
+
+    <!-- White polka dots on the dress -->
+    <circle cx="91" cy="94" r="2.1" fill="#FFFFFF"/>
+    <circle cx="101" cy="96" r="2.1" fill="#FFFFFF"/>
+    <circle cx="89" cy="104" r="2.1" fill="#FFFFFF"/>
+    <circle cx="100" cy="107" r="2.1" fill="#FFFFFF"/>
+    <circle cx="111" cy="95" r="2.1" fill="#FFFFFF"/>
+    <circle cx="109" cy="106" r="2.1" fill="#FFFFFF"/>
+    <circle cx="119" cy="99" r="2.1" fill="#FFFFFF"/>
+    <circle cx="119" cy="109" r="2.1" fill="#FFFFFF"/>
+    <circle cx="127" cy="104" r="2.1" fill="#FFFFFF"/>
+
+    <!-- White blouse collar & gold brooch -->
+    <path d="M 95 70 Q 102 77, 109 70 Q 105 78, 99 78 Z" fill="#FFFFFF" stroke="#2A2547" stroke-width="1.5" stroke-linejoin="round"/>
+    <circle cx="102.5" cy="75.5" r="2" fill="#FFE082" stroke="#2A2547" stroke-width="0.9"/>
+
+    <!-- Soft rounded lavender cardigan (#8B6FC9) over upper torso -->
+    <!-- Left/near cardigan panel -->
+    <path d="M 95 69 C 87 71, 83 78, 84 89 C 89 92, 96 92, 100 89 C 100 82, 99 76, 95 69 Z" fill="#8B6FC9" stroke="#2A2547" stroke-width="2" stroke-linejoin="round"/>
+    <!-- Right/far cardigan panel -->
+    <path d="M 108 69 C 115 71, 119 78, 118 89 C 113 92, 107 92, 104 89 C 104 82, 105 76, 108 69 Z" fill="#8B6FC9" stroke="#2A2547" stroke-width="2" stroke-linejoin="round"/>
+    <!-- Cardigan highlights & folds -->
+    <path d="M 88 75 C 87 80, 87 84, 89 87" fill="none" stroke="#A68DE0" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M 114 75 C 115 80, 115 84, 113 87" fill="none" stroke="#7255B3" stroke-width="1.4" stroke-linecap="round"/>
+  </g>
+
+  <g id="hand-floor">
+    <!-- Near arm bracing down onto the floor to steady herself -->
+    <path d="M 87 73 C 80 80, 74 92, 74 103 C 75 106, 79 107, 82 104 C 83 94, 86 85, 91 78 C 92 75, 90 72, 87 73 Z" fill="#8B6FC9" stroke="#2A2547" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M 83 82 C 80 88, 78 95, 78 101" fill="none" stroke="#A68DE0" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M 75 103 C 77 102, 80 102, 82 104" fill="none" stroke="#2A2547" stroke-width="1.4" stroke-linecap="round"/>
+    <!-- Cute rounded hand resting on the floor -->
+    <ellipse cx="75.5" cy="107.5" rx="4.6" ry="3.5" transform="rotate(-10 75.5 107.5)" fill="#FFCCBC" stroke="#2A2547" stroke-width="1.8"/>
+    <path d="M 73.5 107 Q 75.5 108.5, 77.5 107.5" fill="none" stroke="#E89E8B" stroke-width="1" stroke-linecap="round"/>
+  </g>
+
+  <g id="hand-cheek">
+    <!-- Far arm raised smoothly up toward her dizzy cheek/temple -->
+    <path d="M 114 72 C 122 73, 126 69, 123 61 C 121 58, 117 59, 116 63 C 117 67, 115 68, 111 68 C 110 70, 111 72, 114 72 Z" fill="#8B6FC9" stroke="#2A2547" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M 121 69 C 123 67, 123 64, 121 62" fill="none" stroke="#7255B3" stroke-width="1.4" stroke-linecap="round"/>
+    <!-- Cute rounded hand pressed against her cheek -->
+    <ellipse cx="117.5" cy="60.5" rx="4.2" ry="3.4" transform="rotate(-24 117.5 60.5)" fill="#FFCCBC" stroke="#2A2547" stroke-width="1.8"/>
+    <path d="M 116 59.5 Q 117.8 59, 119 60.5" fill="none" stroke="#E89E8B" stroke-width="1" stroke-linecap="round"/>
+  </g>
+
+  <g id="head">
+    <!-- Far ear peek -->
+    <ellipse cx="116.2" cy="50.2" rx="2.8" ry="3.5" transform="rotate(8 116.2 50.2)" fill="#FFCCBC" stroke="#2A2547" stroke-width="1.6"/>
+    <!-- Main chibi head, tilted slightly from dizziness -->
+    <ellipse cx="100" cy="52" rx="17" ry="15.5" transform="rotate(8 100 52)" fill="#FFCCBC" stroke="#2A2547" stroke-width="2"/>
+    <!-- Near ear & pearl earring -->
+    <ellipse cx="83.5" cy="55.5" rx="3" ry="3.8" transform="rotate(8 83.5 55.5)" fill="#FFCCBC" stroke="#2A2547" stroke-width="1.6"/>
+    <circle cx="83.5" cy="59.2" r="1.8" fill="#FFFFFF" stroke="#2A2547" stroke-width="0.9"/>
+
+    <!-- Slightly uneven dizzy eyebrows -->
+    <path d="M 91.5 47.5 Q 94.5 45.2, 97.5 46.8" fill="none" stroke="#90A4AE" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M 105.5 47.2 Q 108.5 46.0, 111.2 48.2" fill="none" stroke="#90A4AE" stroke-width="1.5" stroke-linecap="round"/>
+
+    <!-- Dizzy spiral eyes -->
+    <g id="spiral-eye-left" transform="translate(95.5, 53.5)">
+      <path d="M 0 0 C 0.25 0, 0.25 0.45, 0 0.45 C -0.5 0.45, -0.9 0.25, -0.9 0 C -0.9 -0.75, -0.5 -1.35, 0 -1.35 C 1.0 -1.35, 1.8 -0.75, 1.8 0 C 1.8 1.25, 1.0 2.25, 0 2.25 C -1.5 2.25, -2.7 1.25, -2.7 0 C -2.7 -1.75, -1.5 -3.15, 0 -3.15 C 1.95 -3.15, 3.5 -1.75, 3.5 0" fill="none" stroke="#2A2547" stroke-width="1.25" stroke-linecap="round"/>
+    </g>
+    <g id="spiral-eye-right" transform="translate(108.0, 54.8)">
+      <path d="M 0 0 C 0.25 0, 0.25 0.45, 0 0.45 C -0.5 0.45, -0.9 0.25, -0.9 0 C -0.9 -0.75, -0.5 -1.35, 0 -1.35 C 1.0 -1.35, 1.8 -0.75, 1.8 0 C 1.8 1.25, 1.0 2.25, 0 2.25 C -1.5 2.25, -2.7 1.25, -2.7 0 C -2.7 -1.75, -1.5 -3.15, 0 -3.15 C 1.95 -3.15, 3.5 -1.75, 3.5 0" fill="none" stroke="#2A2547" stroke-width="1.25" stroke-linecap="round"/>
+    </g>
+
+    <!-- Rosy cheeks -->
+    <ellipse cx="91.5" cy="59.0" rx="3.3" ry="2.0" transform="rotate(8 91.5 59.0)" fill="#FF8A80" opacity="0.65"/>
+    <ellipse cx="111.5" cy="61.2" rx="3.3" ry="2.0" transform="rotate(8 111.5 61.2)" fill="#FF8A80" opacity="0.65"/>
+
+    <!-- Small button nose -->
+    <ellipse cx="102.2" cy="57.8" rx="1.6" ry="1.2" transform="rotate(8 102.2 57.8)" fill="#FFA796" stroke="#2A2547" stroke-width="1"/>
+
+    <!-- Wobbly dizzy mouth -->
+    <path d="M 97.5 63.0 Q 99.5 61.4, 101.5 63.1 Q 103.5 64.8, 105.5 63.2" fill="none" stroke="#2A2547" stroke-width="1.6" stroke-linecap="round"/>
+  </g>
+
+  <g id="hair">
+    <!-- White hair bun at the back-top of the head -->
+    <circle cx="84.5" cy="39" r="8.2" fill="#CFD8DC" stroke="#2A2547" stroke-width="2"/>
+    <path d="M 80.5 39 Q 83 34, 88 36 Q 89.5 40.5, 85 42.5" fill="none" stroke="#B0BEC5" stroke-width="1.5" stroke-linecap="round"/>
+    <circle cx="89" cy="43" r="2.2" fill="#FFE082" stroke="#2A2547" stroke-width="1"/>
+
+    <!-- Swept white hair framing the forehead -->
+    <path d="M 84 52 C 81 42, 87 34, 98 34 C 109 34, 117 40, 117 48 C 112 44, 105 42, 98 43 C 91 44, 87 48, 84 52 Z" fill="#ECEFF1" stroke="#2A2547" stroke-width="2" stroke-linejoin="round"/>
+    <!-- Soft hair wave & highlight details -->
+    <path d="M 86 47 C 87.5 41.5, 92 38.5, 97 38.5" fill="none" stroke="#CFD8DC" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M 96 36.5 C 102 35.5, 108 37, 112 40" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/>
+  </g>
+
+  <g id="glasses">
+    <!-- Round glasses slightly tilted -->
+    <circle cx="95.5" cy="53.5" r="4.8" fill="rgba(255,255,255,0.32)" stroke="#2A2547" stroke-width="1.9"/>
+    <circle cx="108.0" cy="54.8" r="4.8" fill="rgba(255,255,255,0.32)" stroke="#2A2547" stroke-width="1.9"/>
+    <!-- Bridge -->
+    <path d="M 100.2 53.7 Q 101.8 52.7, 103.3 54.0" fill="none" stroke="#2A2547" stroke-width="1.8" stroke-linecap="round"/>
+    <!-- Temple arms -->
+    <line x1="90.8" y1="53.1" x2="85.8" y2="53.8" stroke="#2A2547" stroke-width="1.5" stroke-linecap="round"/>
+    <line x1="112.7" y1="54.5" x2="115.6" y2="51.2" stroke="#2A2547" stroke-width="1.5" stroke-linecap="round"/>
+    <!-- Subtle lens highlights -->
+    <path d="M 92.6 51.8 A 3.4 3.4 0 0 1 95.3 50.1" fill="none" stroke="#FFFFFF" stroke-width="1.0" stroke-linecap="round"/>
+    <path d="M 105.1 53.1 A 3.4 3.4 0 0 1 107.8 51.4" fill="none" stroke="#FFFFFF" stroke-width="1.0" stroke-linecap="round"/>
+  </g>
+
+  <g id="dizzy">
+    <!-- Cartoon dizzy swirl halo & stars circling above her head -->
+    <path d="M 81 20 C 78 14, 90 10, 103 11 C 116 12, 124 17, 121 22 C 118 26, 105 27, 94 25 C 86 24, 83 21, 87 18 C 91 15, 101 15, 110 17 C 114 18, 116 20, 113 21" fill="none" stroke="#2A2547" stroke-width="3.4" stroke-linecap="round"/>
+    <path d="M 81 20 C 78 14, 90 10, 103 11 C 116 12, 124 17, 121 22 C 118 26, 105 27, 94 25 C 86 24, 83 21, 87 18 C 91 15, 101 15, 110 17 C 114 18, 116 20, 113 21" fill="none" stroke="#9F86D9" stroke-width="1.6" stroke-linecap="round"/>
+
+    <!-- Spinning dizzy stars -->
+    <path d="M 76 19 L 77.3 21.8 L 80.2 22.2 L 78.1 24.3 L 78.6 27.2 L 76 25.8 L 73.4 27.2 L 73.9 24.3 L 71.8 22.2 L 74.7 21.8 Z" fill="#FFE082" stroke="#2A2547" stroke-width="1.3" stroke-linejoin="round"/>
+    <path d="M 126 14 L 127 16.2 L 129.4 16.5 L 127.7 18.2 L 128.1 20.5 L 126 19.4 L 123.9 20.5 L 124.3 18.2 L 122.6 16.5 L 125 16.2 Z" fill="#FFE082" stroke="#2A2547" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M 103 4 L 104 6.5 L 106.5 7.5 L 104 8.5 L 103 11 L 102 8.5 L 99.5 7.5 L 102 6.5 Z" fill="#FFE082" stroke="#2A2547" stroke-width="1.1" stroke-linejoin="round"/>
+  </g>
+</svg>

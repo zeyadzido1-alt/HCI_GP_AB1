@@ -86,6 +86,28 @@
     <polygon fill="#2A2547" points="950.6,432.3 949.9,432.6 949.2,432.8 948.3,433.0 947.4,433.0 946.6,433.0 945.7,433.0 944.8,432.8 944.1,432.6 943.4,432.3 942.8,432.0 942.4,431.6 942.1,431.2 941.9,430.7 941.9,430.3 942.1,429.8 942.4,429.4 942.8,429.0 943.4,428.7 944.1,428.4 944.8,428.2 945.7,428.0 946.6,428.0 947.4,428.0 948.3,428.0 949.2,428.2 949.9,428.4 950.6,428.7 951.2,429.0 951.6,429.4 951.9,429.8 952.1,430.3 952.1,430.7 951.9,431.2 951.6,431.6 951.2,432.0"/>
   </g>
 
+  <!-- Oven turned on & hot inside (no big fire, warm red/orange interior glow + tiny low flame inside) -->
+  <g id="oven-on">
+    <!-- Hot glowing red-orange oven interior inside the door window -->
+    <polygon fill="#d63626" points="918.0,459.0 942.0,471.0 942.0,448.0 918.0,436.0"/>
+    <polygon fill="#f26429" points="920.5,458.5 939.5,468.0 939.5,451.5 920.5,442.0" opacity="0.85"/>
+
+    <!-- Tiny low heating flame strictly inside the bottom of the oven glass -->
+    <path fill="#ff9e2c" d="M920.5,458.8 C922.2,454.5 924.2,454.5 925.8,458.2 C927.5,453.5 930.0,454.5 931.5,459.5 C933.2,455.5 935.5,457.0 937.0,462.5 L939.5,468.2 Z"/>
+    <path fill="#ffe066" d="M923.0,459.8 C924.5,457.2 926.5,457.8 928.0,460.8 C929.5,458.0 932.0,459.2 933.5,463.2 L936.5,466.5 Z"/>
+
+    <!-- Oven rack silhouette & subtle glass reflection inside the hot window -->
+    <line x1="918.5" y1="447.5" x2="941.5" y2="459.0" stroke="#591512" stroke-width="1.2" opacity="0.6"/>
+    <polygon fill="#ffffff" points="920.0,439.5 925.0,442.0 921.5,455.0 919.0,453.8" opacity="0.18"/>
+
+    <!-- Small red indicator light showing the oven is ON -->
+    <circle cx="943.2" cy="441.2" r="1.4" fill="#ff453a" stroke="#2A2547" stroke-width="0.8"/>
+
+    <!-- Front-right stovetop burner glowing hot red (flat coil, no flames) -->
+    <ellipse cx="947.0" cy="430.5" rx="4.4" ry="2.2" fill="#d93829"/>
+    <ellipse cx="947.0" cy="430.5" rx="2.5" ry="1.2" fill="#ff8533"/>
+  </g>
+
   <!-- L-shaped counter: back arm under the window, right arm with the sink -->
   <g id="kitchen-counter">
     <polygon stroke="#2A2547" stroke-linejoin="round" stroke-linecap="round" stroke-width="2" fill="#294cb5" points="946.0,480.0 1066.0,540.0 1066.0,499.0 946.0,439.0" />

@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" class="device-icon">
+  <style>
+    .icon-bg { fill: #FFFFFF; transition: fill 0.2s ease; }
+    .icon-art { transition: opacity 0.2s ease; }
+    .active-signal { transition: opacity 0.2s ease; }
+    .status-led { transition: fill 0.2s ease; }
+    .dim-on-off { transition: fill 0.2s ease; }
+    .toggle-track { fill: #63B55A; transition: fill 0.2s ease; }
+    .toggle-thumb { transition: transform 0.2s ease; }
+
+    .off .icon-bg { fill: #ECEFF1; }
+    .off .icon-art { opacity: 0.55; }
+    .off .active-signal { opacity: 0; }
+    .off .status-led { fill: #90A4AE; }
+    .off .dim-on-off { fill: #90A4AE; }
+    .off .toggle-track { fill: #B0BEC5; }
+    .off .toggle-thumb { transform: translateX(-12px); }
+  </style>
+
+  <rect class="icon-bg" x="4" y="4" width="88" height="88" rx="20" stroke="#2A2547" stroke-width="2.2"/>
+
+  <g class="icon-art">
+    <!-- Lanyard cord (matching grandma's lavender cardigan) -->
+    <path d="M 33 11 Q 39 21 44 25 M 55 11 Q 49 21 44 25" fill="none" stroke="#2A2547" stroke-width="4.4" stroke-linecap="round"/>
+    <path d="M 33 11 Q 39 21 44 25 M 55 11 Q 49 21 44 25" fill="none" stroke="#8B6FC9" stroke-width="2.2" stroke-linecap="round"/>
+
+    <!-- Gold bail/clasp ring -->
+    <circle cx="44" cy="26.5" r="3.4" fill="#FFE082" stroke="#2A2547" stroke-width="1.6"/>
+
+    <!-- Wearable pendant casing -->
+    <ellipse cx="44" cy="46.5" rx="16.5" ry="18.5" fill="#F5F3FA" stroke="#2A2547" stroke-width="2"/>
+    <path d="M 32 58 A 16.5 18.5 0 0 0 58 36 A 16.5 18.5 0 0 1 32 58 Z" fill="#E2DDEF"/>
+
+    <!-- Central SOS / Help button -->
+    <circle class="dim-on-off" cx="44" cy="47.5" r="10.2" fill="#D94E4E" stroke="#2A2547" stroke-width="1.8"/>
+    <!-- Medical cross inside button -->
+    <path d="M 44 42.5 V 52.5 M 39 47.5 H 49" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round"/>
+
+    <!-- Status LED -->
+    <circle class="status-led" cx="44" cy="33.5" r="1.8" fill="#63B55A" stroke="#2A2547" stroke-width="0.9"/>
+
+    <!-- Active alert/signal arcs -->
+    <g class="active-signal">
+      <path d="M 22 39 A 14 14 0 0 0 22 55" fill="none" stroke="#E89B5A" stroke-width="2.1" stroke-linecap="round"/>
+      <path d="M 17 35 A 19 19 0 0 0 17 59" fill="none" stroke="#D94E4E" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M 66 39 A 14 14 0 0 1 66 55" fill="none" stroke="#E89B5A" stroke-width="2.1" stroke-linecap="round"/>
+      <path d="M 71 35 A 19 19 0 0 1 71 59" fill="none" stroke="#D94E4E" stroke-width="1.8" stroke-linecap="round"/>
+    </g>
+  </g>
+
+  <!-- Built-in Toggle Switch -->
+  <g class="toggle-switch">
+    <rect class="toggle-track" x="58" y="70" width="26" height="14" rx="7" stroke="#2A2547" stroke-width="1.8"/>
+    <circle class="toggle-thumb" cx="77" cy="77" r="4.6" fill="#FFFFFF" stroke="#2A2547" stroke-width="1.5"/>
+  </g>
+</svg>

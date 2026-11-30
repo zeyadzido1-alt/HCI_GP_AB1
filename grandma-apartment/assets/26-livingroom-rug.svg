@@ -16,13 +16,36 @@
     </g>
 
   <!-- Potted Foliage Plant (Hallway) -->
-  <g id="hallway-plant"><g class="potted-plant"><polygon points="571.9,460 586,467 586,451.7 571.9,444.6" fill="#C9673E" stroke="#2A2547" stroke-width="2" stroke-linejoin="round"/><polygon points="600.1,460 586,467 586,451.7 600.1,444.6" fill="#A84C27" stroke="#2A2547" stroke-width="2" stroke-linejoin="round"/><polygon points="586,437.6 600.1,444.6 586,451.7 571.9,444.6" fill="#DB7848" stroke="#2A2547" stroke-width="2" stroke-linejoin="round"/><circle cx="586" cy="438.20000000000005" r="12.8" fill="#5FAF5A" stroke="#2A2547" stroke-width="2"/><circle cx="577.2" cy="444.6" r="10.240000000000002" fill="#4E994A" stroke="#2A2547" stroke-width="2"/><circle cx="594.8" cy="446.20000000000005" r="10.496" fill="#6EBE68" stroke="#2A2547" stroke-width="2"/><circle cx="583.6" cy="431.8" r="9.600000000000001" fill="#7ECE77" stroke="#2A2547" stroke-width="2"/></g></g>
+  
 
-  <!-- Terracotta Geometric Woven Rug (Living Room) -->
+  <!-- Terracotta Geometric Woven Rug (Living Room - folded / tripped on) -->
   <g id="living-room-rug">
-      <polygon points="370,496 530,576 410,636 250,556" fill="#C8553D" stroke="#2A2547" stroke-width="2" stroke-linejoin="round"/>
-      <polygon points="374,510 502,574 406,622 278,558" fill="#E89B5A" stroke="#2A2547" stroke-width="2" stroke-linejoin="round"/>
-      <polygon points="374,518 486,574 406,614 294,558" fill="#E89B5A" stroke="#FBE9E7" stroke-width="1.5" stroke-linejoin="round"/>
+      <!-- Cast floor shadow under the lifted front wave and folded corner -->
+      <path d="M 281,566.5 Q 326,596 376,619 L 370,613 Q 326,590 285,565 Z" fill="#2A2547" opacity="0.22"/>
+
+      <!-- Shaded underside hollow beneath the kicked-up front arch -->
+      <path d="M 282,566 Q 298,571 314,577 Q 329,580 342,585 Q 357,590 374,618 Q 328,593 282,566 Z" fill="#8C3724" stroke="#2A2547" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+
+      <!-- Outer terracotta border & rug body with buckled front wave -->
+      <path d="M 370,496 L 530,576 L 410,636 L 374,618 Q 357,590 342,585 Q 329,580 314,577 Q 298,571 282,566 Q 292,553 308,535 Z" fill="#C8553D" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+
+      <!-- Inner amber woven field curving up over the kicked fold -->
+      <path d="M 374,510 L 502,574 L 406,622 L 368,603 Q 354,581 342,576 Q 329,572 316,569 Q 303,565 294,561 Q 300,551 310,542 Z" fill="#E89B5A" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+
+      <!-- Inner cream woven trim line following the fold -->
+      <path d="M 318,546 L 374,518 L 486,574 L 406,614 L 364,593 Q 350,576 340,572 Q 324,568 308,558" fill="none" stroke="#FBE9E7" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+
+      <!-- 3D ridge shading & fabric crease -->
+      <path d="M 326,553 Q 338,567 342,585 Q 357,590 374,618 Q 358,584 338,560 Z" fill="#2A2547" opacity="0.14"/>
+      <path d="M 328,556 Q 338,570 342,585" fill="none" stroke="#2A2547" stroke-width="1.3" stroke-linecap="round" opacity="0.45"/>
+
+      <!-- Cast shadow on top of the rug under the flipped-over left corner -->
+      <path d="M 284,566.5 Q 305,576 326,570 Q 317,557 304,548 Z" fill="#2A2547" opacity="0.22"/>
+
+      <!-- Flipped-over left corner flap showing woven backing & underside border -->
+      <path d="M 282,566 Q 292,555 304,548 Q 314,557 324,567 Q 302,571 282,566 Z" fill="#F4D0B5" stroke="#2A2547" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M 302,553 L 316,565.5 L 292,565.5" fill="none" stroke="#C8553D" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
+      <path d="M 301,557 L 309,564 L 297,564" fill="none" stroke="#FBE9E7" stroke-width="1.2" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
     </g>
 
   <!-- L-Shaped Sectional Sofa (Living Room) -->

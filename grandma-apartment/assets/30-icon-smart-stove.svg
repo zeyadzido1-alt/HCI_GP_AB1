@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" class="device-icon">
+  <style>
+    .icon-bg { fill: #FFFFFF; transition: fill 0.2s ease; }
+    .icon-art { transition: opacity 0.2s ease; }
+    .active-signal { transition: opacity 0.2s ease; }
+    .status-led { transition: fill 0.2s ease; }
+    .dim-on-off { transition: fill 0.2s ease; }
+    .toggle-track { fill: #63B55A; transition: fill 0.2s ease; }
+    .toggle-thumb { transition: transform 0.2s ease; }
+
+    .off .icon-bg { fill: #ECEFF1; }
+    .off .icon-art { opacity: 0.55; }
+    .off .active-signal { opacity: 0; }
+    .off .status-led { fill: #90A4AE; }
+    .off .dim-on-off { fill: #2A2547; }
+    .off .toggle-track { fill: #B0BEC5; }
+    .off .toggle-thumb { transform: translateX(-12px); }
+  </style>
+
+  <rect class="icon-bg" x="4" y="4" width="88" height="88" rx="20" stroke="#2A2547" stroke-width="2.2"/>
+
+  <g class="icon-art">
+    <!-- Isometric cobalt-blue smart stove (matching #stove) -->
+    <polygon points="20,40 46,53 46,68 20,55" fill="#294CB5" stroke="#2A2547" stroke-width="2" stroke-linejoin="round"/>
+    <polygon points="46,53 70,41 70,56 46,68" fill="#213D96" stroke="#2A2547" stroke-width="2" stroke-linejoin="round"/>
+    <polygon points="44,28 70,41 46,53 20,40" fill="#F7F6FB" stroke="#2A2547" stroke-width="2" stroke-linejoin="round"/>
+
+    <!-- Oven door glass & handle -->
+    <polygon points="23.5,45.5 42.5,55 42.5,64 23.5,54.5" fill="#1B306E" stroke="#2A2547" stroke-width="1.2" stroke-linejoin="round"/>
+    <line x1="25" y1="44" x2="41" y2="52" stroke="#D9E1E8" stroke-width="1.4" stroke-linecap="round"/>
+
+    <!-- Smart status LED on side/control panel -->
+    <circle class="status-led" cx="42" cy="49.5" r="1.7" fill="#63B55A" stroke="#2A2547" stroke-width="0.9"/>
+
+    <!-- 4 Burners -->
+    <ellipse cx="44" cy="34.5" rx="4.2" ry="2.1" fill="#2A2547"/>
+    <ellipse cx="56.5" cy="40.5" rx="4.2" ry="2.1" fill="#2A2547"/>
+    <ellipse class="dim-on-off" cx="33.5" cy="40" rx="4.5" ry="2.2" fill="#D94E4E" stroke="#2A2547" stroke-width="1"/>
+    <ellipse class="dim-on-off" cx="46" cy="46" rx="4.5" ry="2.2" fill="#D94E4E" stroke="#2A2547" stroke-width="1"/>
+
+    <!-- Active burner flames / heat glow -->
+    <g class="active-signal">
+      <path d="M 31 39 C 31 35, 33.5 33, 33.5 31 C 35 33, 36 35.5, 36 39 Z" fill="#FFE082" stroke="#D94E4E" stroke-width="1.1" stroke-linejoin="round"/>
+      <path d="M 43.5 45 C 43.5 40.5, 46 38.5, 46 36 C 47.5 38.5, 48.5 41.5, 48.5 45 Z" fill="#FFE082" stroke="#D94E4E" stroke-width="1.1" stroke-linejoin="round"/>
+      <path d="M 38 22 Q 39.5 19, 38 16 M 46 25 Q 47.5 22, 46 19" fill="none" stroke="#E89B5A" stroke-width="1.8" stroke-linecap="round"/>
+    </g>
+  </g>
+
+  <!-- Built-in Toggle Switch -->
+  <g class="toggle-switch">
+    <rect class="toggle-track" x="58" y="70" width="26" height="14" rx="7" stroke="#2A2547" stroke-width="1.8"/>
+    <circle class="toggle-thumb" cx="77" cy="77" r="4.6" fill="#FFFFFF" stroke="#2A2547" stroke-width="1.5"/>
+  </g>
+</svg>

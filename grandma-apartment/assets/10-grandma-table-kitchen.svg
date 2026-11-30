@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 140" width="140" height="140">
+  <!-- 12-grandma-sitting-table.svg: sitting chibi grandma sprite aligned to 1:2 isometric kitchen chair & table -->
+
+  <g id="shadow">
+    <!-- Soft contact shadow under hips on the dining chair seat -->
+    <ellipse cx="70" cy="91" rx="17" ry="7" transform="rotate(26.565 70 91)" fill="#2A2547" opacity="0.15"/>
+    <!-- Soft shadow under slippers on the kitchen floor -->
+    <ellipse cx="85" cy="118" rx="18" ry="6" transform="rotate(-26.565 85 118)" fill="#2A2547" opacity="0.15"/>
+  </g>
+
+  <g id="slippers">
+    <!-- Far/left dark purple slipper (#3E2E6A) -->
+    <g transform="rotate(22 92 113)">
+      <ellipse cx="92" cy="113" rx="7.5" ry="5" fill="#3E2E6A" stroke="#2A2547" stroke-width="2"/>
+      <path d="M 88.5 110.8 Q 92.5 109.2, 96.5 110.5" fill="none" stroke="#5E4896" stroke-width="1.4" stroke-linecap="round"/>
+      <path d="M 98 111 C 99.5 112.8, 99.2 115.2, 97 116.5" fill="none" stroke="#5E4896" stroke-width="1.5" stroke-linecap="round"/>
+    </g>
+    <!-- Near/right dark purple slipper (#3E2E6A) -->
+    <g transform="rotate(20 79 118)">
+      <ellipse cx="79" cy="118" rx="8" ry="5.3" fill="#3E2E6A" stroke="#2A2547" stroke-width="2"/>
+      <path d="M 75 115.8 Q 79.5 114, 84 115.2" fill="none" stroke="#5E4896" stroke-width="1.4" stroke-linecap="round"/>
+      <path d="M 85.5 115.8 C 87 117.8, 86.7 120.4, 84.5 121.8" fill="none" stroke="#5E4896" stroke-width="1.5" stroke-linecap="round"/>
+    </g>
+  </g>
+
+  <g id="outfit">
+    <!-- Purple polka-dot dress (#6E4BB5) draped over chair seat and knees -->
+    <path d="M 78 56 L 62 57 C 57 66, 54 78, 55 88 C 56 97, 63 107, 73 113 C 82 115, 90 113, 96 109 C 97 101, 96 94, 94 88 C 91 82, 85 78, 80 74 Z" fill="#6E4BB5" stroke="#2A2547" stroke-width="2" stroke-linejoin="round"/>
+
+    <!-- Dress lower-edge & right-side shading for soft seated volume -->
+    <path d="M 94 89 C 95 96, 95 103, 94.5 108.5 C 89 112, 82 113.5, 73 112 C 66 108, 60 101, 57.5 93 C 64 102, 74 107, 83 106 C 89 105, 92 98, 94 89 Z" fill="#573896"/>
+
+    <!-- Dress hem trim -->
+    <path d="M 94 108.5 C 88 111.5, 81 112.5, 74 111" fill="none" stroke="#8C6AD1" stroke-width="1.5" stroke-linecap="round"/>
+
+    <!-- Gentle skirt folds over knees and drape -->
+    <path d="M 85 88 C 86 96, 86 103, 85 109" fill="none" stroke="#533391" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M 75 92 C 74 99, 75 105, 76 110" fill="none" stroke="#533391" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M 91 87 C 87 84, 81 84, 76 87" fill="none" stroke="#8564CC" stroke-width="1.4" stroke-linecap="round"/>
+
+    <!-- White polka dots on the dress -->
+    <circle cx="86" cy="84" r="2.1" fill="#FFFFFF"/>
+    <circle cx="76" cy="85" r="2.2" fill="#FFFFFF"/>
+    <circle cx="65" cy="87" r="2.2" fill="#FFFFFF"/>
+    <circle cx="91" cy="95" r="2.2" fill="#FFFFFF"/>
+    <circle cx="80" cy="97" r="2.2" fill="#FFFFFF"/>
+    <circle cx="68" cy="98" r="2.2" fill="#FFFFFF"/>
+    <circle cx="90" cy="105" r="2.2" fill="#FFFFFF"/>
+    <circle cx="79" cy="107" r="2.2" fill="#FFFFFF"/>
+
+    <!-- White blouse collar & gold brooch peeking under cardigan -->
+    <path d="M 76 55 Q 71 62, 66 56 Q 69 64, 73 64 Q 76 61, 76 55 Z" fill="#FFFFFF" stroke="#2A2547" stroke-width="1.5" stroke-linejoin="round"/>
+    <circle cx="72.5" cy="60.5" r="2" fill="#FFE082" stroke="#2A2547" stroke-width="0.9"/>
+
+    <!-- Soft rounded lavender cardigan (#8B6FC9) over upper torso -->
+    <!-- Far/left cardigan panel -->
+    <path d="M 76 55 C 81 57, 83 65, 82 75 C 79 78, 75 78, 73 76 C 74 68, 74 61, 76 55 Z" fill="#8B6FC9" stroke="#2A2547" stroke-width="2" stroke-linejoin="round"/>
+    <!-- Near/right cardigan panel -->
+    <path d="M 67 56 C 60 57, 54 63, 55 75 C 57 80, 63 82, 68 80 C 69 71, 69 63, 67 56 Z" fill="#8B6FC9" stroke="#2A2547" stroke-width="2" stroke-linejoin="round"/>
+    <!-- Gentle cardigan folds & highlights -->
+    <path d="M 64 60 C 60 63, 58 68, 59 74" fill="none" stroke="#A68DE0" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M 79 61 C 80 66, 80 70, 78 74" fill="none" stroke="#7255B3" stroke-width="1.4" stroke-linecap="round"/>
+  </g>
+
+  <g id="arm-far">
+    <!-- Thick rounded cartoon sleeve reaching slightly forward at tabletop height -->
+    <path d="M 78 56 C 85 58, 90 65, 91 73 C 90 77, 85 78, 82 75 C 82 69, 80 65, 76 61 C 75 58, 76 56, 78 56 Z" fill="#8B6FC9" stroke="#2A2547" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M 83 61 C 85 65, 86 69, 86 73" fill="none" stroke="#7255B3" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M 88 74 C 86 73, 84 73, 83 74" fill="none" stroke="#2A2547" stroke-width="1.4" stroke-linecap="round"/>
+    <!-- Cute rounded hand resting forward at table height -->
+    <ellipse cx="89" cy="76.5" rx="4.4" ry="3.5" transform="rotate(-10 89 76.5)" fill="#FFCCBC" stroke="#2A2547" stroke-width="1.8"/>
+    <path d="M 87.5 75.2 Q 89.5 74.6, 91 76" fill="none" stroke="#E89E8B" stroke-width="1" stroke-linecap="round"/>
+  </g>
+
+  <g id="arm-near">
+    <!-- Thick rounded cartoon sleeve curving smoothly forward toward table -->
+    <path d="M 59 58 C 52 62, 52 72, 60 79 C 64 81, 70 81, 74 78 C 75 75, 73 72, 69 72 C 64 72, 61 68, 63 62 C 63 59, 61 58, 59 58 Z" fill="#8B6FC9" stroke="#2A2547" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M 57 63 C 55 68, 57 73, 62 76" fill="none" stroke="#A68DE0" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M 71 73 C 72 74, 73 76, 72 78" fill="none" stroke="#2A2547" stroke-width="1.4" stroke-linecap="round"/>
+    <!-- Cute rounded hand resting forward at table height -->
+    <ellipse cx="77" cy="77.5" rx="4.5" ry="3.6" transform="rotate(10 77 77.5)" fill="#FFCCBC" stroke="#2A2547" stroke-width="1.8"/>
+    <path d="M 75.5 76.2 Q 77.5 75.5, 79 76.8" fill="none" stroke="#E89E8B" stroke-width="1" stroke-linecap="round"/>
+  </g>
+
+  <g id="hair-bun">
+    <!-- White hair bun attached to the back-left of her head -->
+    <circle cx="51.5" cy="29.5" r="8.5" fill="#CFD8DC" stroke="#2A2547" stroke-width="2"/>
+    <path d="M 54 25.5 Q 48.5 24.5, 47.5 29.5 Q 49 34, 53.5 32.5" fill="none" stroke="#B0BEC5" stroke-width="1.5" stroke-linecap="round"/>
+  </g>
+
+  <g id="head">
+    <!-- Far/left ear peek -->
+    <ellipse cx="84.8" cy="41.5" rx="2.4" ry="3.3" transform="rotate(5 84.8 41.5)" fill="#FFCCBC" stroke="#2A2547" stroke-width="1.6"/>
+    <!-- Main chibi head -->
+    <ellipse cx="69" cy="41" rx="16.5" ry="15.5" transform="rotate(5 69 41)" fill="#FFCCBC" stroke="#2A2547" stroke-width="2"/>
+    <!-- Near/right ear & pearl earring -->
+    <ellipse cx="55" cy="43.5" rx="3" ry="3.8" transform="rotate(5 55 43.5)" fill="#FFCCBC" stroke="#2A2547" stroke-width="1.6"/>
+    <circle cx="54.8" cy="47" r="1.8" fill="#FFFFFF" stroke="#2A2547" stroke-width="0.9"/>
+
+    <!-- Soft eyebrows -->
+    <path d="M 65 36.8 Q 67.5 35.4, 70.2 36.8" fill="none" stroke="#90A4AE" stroke-width="1.5" stroke-linecap="round"/>
+    <path d="M 75.5 35.5 Q 77.8 34.4, 80 35.8" fill="none" stroke="#90A4AE" stroke-width="1.5" stroke-linecap="round"/>
+
+    <!-- Warm awake chibi eyes looking toward the dining table -->
+    <circle cx="67.8" cy="43.2" r="2" fill="#2A2547"/>
+    <circle cx="67.1" cy="42.5" r="0.7" fill="#FFFFFF"/>
+    <circle cx="77.8" cy="41.8" r="2" fill="#2A2547"/>
+    <circle cx="77.1" cy="41.1" r="0.7" fill="#FFFFFF"/>
+
+    <!-- Rosy cheeks -->
+    <ellipse cx="65.2" cy="48.2" rx="3.4" ry="2.1" transform="rotate(5 65.2 48.2)" fill="#FF8A80" opacity="0.65"/>
+    <ellipse cx="81.2" cy="46.2" rx="3.1" ry="2" transform="rotate(5 81.2 46.2)" fill="#FF8A80" opacity="0.65"/>
+
+    <!-- Small button nose -->
+    <ellipse cx="73.8" cy="45.8" rx="1.6" ry="1.2" transform="rotate(5 73.8 45.8)" fill="#FFA796" stroke="#2A2547" stroke-width="1"/>
+
+    <!-- Gentle warm smile -->
+    <path d="M 69.8 50.6 Q 72.7 52.4, 75.5 50.2" fill="none" stroke="#2A2547" stroke-width="1.7" stroke-linecap="round"/>
+  </g>
+
+  <g id="hair">
+    <!-- Swept white hair framing forehead & back of head -->
+    <path d="M 84.5 37.5 C 84.5 28.5, 75.5 23.5, 65.5 24.5 C 56.5 25.5, 51.5 32.5, 53 40.5 C 55.5 39.5, 57.5 40.5, 58.5 42 C 60 36, 65 32, 71.5 31.5 C 77 31.5, 81.5 34, 84.5 37.5 Z" fill="#ECEFF1" stroke="#2A2547" stroke-width="2" stroke-linejoin="round"/>
+    <!-- Soft hair wave & highlight details -->
+    <path d="M 79 31 C 74 28, 67 28.5, 62 32" fill="none" stroke="#CFD8DC" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M 74 26.5 C 68 25.5, 62 27, 58 30.5" fill="none" stroke="#FFFFFF" stroke-width="1.5" stroke-linecap="round"/>
+    <!-- Yellow hair pin at bun base -->
+    <circle cx="56" cy="33.5" r="2.2" fill="#FFE082" stroke="#2A2547" stroke-width="1"/>
+  </g>
+
+  <g id="glasses">
+    <!-- Round glasses -->
+    <circle cx="67.5" cy="43" r="4.5" fill="rgba(255,255,255,0.42)" stroke="#2A2547" stroke-width="1.9"/>
+    <circle cx="77.5" cy="41.5" r="4.5" fill="rgba(255,255,255,0.42)" stroke="#2A2547" stroke-width="1.9"/>
+    <!-- Bridge -->
+    <path d="M 71.7 42.3 Q 72.4 40.8, 73.2 42.1" fill="none" stroke="#2A2547" stroke-width="1.8" stroke-linecap="round"/>
+    <!-- Temple arms -->
+    <line x1="63" y1="42.8" x2="55.5" y2="42.2" stroke="#2A2547" stroke-width="1.5" stroke-linecap="round"/>
+    <line x1="81.9" y1="41" x2="84.4" y2="40.6" stroke="#2A2547" stroke-width="1.5" stroke-linecap="round"/>
+    <!-- Lens highlights -->
+    <path d="M 65 42 A 3 3 0 0 1 67.5 40" fill="none" stroke="#FFFFFF" stroke-width="1.1" stroke-linecap="round"/>
+    <path d="M 75 40.5 A 3 3 0 0 1 77.5 38.5" fill="none" stroke="#FFFFFF" stroke-width="1.1" stroke-linecap="round"/>
+  </g>
+</svg>
