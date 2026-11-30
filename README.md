@@ -15,16 +15,22 @@ The current prototype runs directly in a web browser without requiring additiona
 
 ## Project Overview
 
-Quiet Care is a browser-based interactive smart-home simulation exploring how notification design affects the balance between safety awareness and intrusiveness. Players watch a simulated household as everyday routines and occasional incidents unfold. This lets the group test whether participants can tell routine activity from genuinely important events, and whether the alerts feel helpful, distracting or easy to ignore.
+Older adults living alone can face risks that other people don't notice right away. But a home that alerts about everything quickly becomes distracting, intrusive or easy to ignore.
 
-Following positive lecturer feedback, the group prioritised developing the animated home simulation first. Household incidents, simulated sensors, severity-based alerts and the notification interface will be added afterwards, so that different levels of alert intrusiveness can be tested with users.
+Quiet Care is a browser-based smart-home simulation that explores this trade-off. The participant plays the older resident. They move her around a four-room apartment with the keyboard, follow her daily routine, and respond when the smart home talks to them. Carers, family and emergency services are never played; they appear only as background messages in the Alerts panel.
+
+Across three in-game days, the house behaves in three different ways (Conditions A, B and C). This lets us test which notification approach keeps the resident informed and safe without becoming intrusive or overwhelming.
 ## Research Question
 
 How effectively can a smart-home system use severity-based alerts to help carers identify and respond to risks involving older adults living alone, while maintaining trust and minimizing intrusiveness within the household?
 
-## Current Prototype
+## Version 1 Prototype
 
 The first interactive prototype was presented on 17 November 2026.
+
+## Current version 
+
+Second version will be released on 30 November 2026.
 
 ### Implemented Features
 
@@ -37,13 +43,16 @@ The first interactive prototype was presented on 17 November 2026.
 - Login screen, alerts and tasks panel.
 - Browser-based deployment through GitHub Pages.
 
-### Planned Features
-
+### Planned Features for final version
+Session structure:
+- 3 in-game days, each using a different condition (A, B or C) in a counterbalanced order
+- A rating screen after each day (Condition C days start with a device setup screen)
+- Final comparison screen after Day 3, then a 5-minute structured debrief
 - Automated daily routine.
 - Randomized household safety incidents.
 - Simulated household sensors.
 - Severity-based alerts and notifications.
-- Caregiver monitoring interface.
+- Caregiver monitoring interface (non playable).
 
 ## Development Roadmap
 
