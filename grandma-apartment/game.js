@@ -1,11 +1,13 @@
 /* ==========================================================================
    Grandma's Apartment — 2D Isometric SVG Game (Quiet Care)
-   Production study build following "Quiet Care — Simulation and Test Script (v7)":
-   participant ID + condition order, consent + pre-questionnaire, tutorial with the
-   read-aloud instructions, 3 days of at most 200 s (A/B/C), 12 in-order tasks,
-   incidents I1–I7 (one at a time), evidence-checked replies with follow-ups,
-   needs-help state, help counter, escalation, ratings R1a–R5 + SUS, final comparison,
-   and four CSV exports (Pxx_events / _incidents / _ratings / _days).
+   Study build following "Quiet Care — Game Specification":
+   participant ID + condition order, consent + pre-questionnaire, instructions screen,
+   3 days of at most 180 s (A / B / C), 12 tasks with time windows, incidents I1–I7
+   (I5 = dizzy spell / heart attack / can't get up), evidence-checked replies with follow-ups,
+   needs-help state, help counter, escalation, health outcomes, C setup (alert style + devices),
+   ratings R1a–R5, SUS after the C day, final comparison F1–F4, carer phone view (carer.html),
+   four CSV exports (Pxx_events / _incidents / _ratings / _days) and automatic Google Drive upload.
+   Timings: config.js (window.QC_CONFIG).
    Plain vanilla JavaScript · No external dependencies · Static-host ready
    ========================================================================== */
 
@@ -38,140 +40,219 @@
     };
   }
 
+  // ------------------------------------------------------------------------
+  // CONFIGURATION (spec Section 15). Every timing lives in config.js (window.QC_CONFIG),
+  // so it can be tuned after the pilot without touching game logic. The values below are
+  // the defaults, used for any key config.js does not set.
+  // ------------------------------------------------------------------------
+  const DEFAULT_CONFIG = {
+    session: { maxS: 900 },
+    day: { phaseMs: [72000, 72000, 36000], hardStopS: 180, clockStart: '07:00' },
+    lockMaxS: 5,
+    taskLateAfterS: 15,
+    reflexReplyS: 1.0,
+    infoCardS: 4,
+    severity: {
+      LOW: { followUpS: 10, escalateS: 15, notify: ['carer'] },
+      MEDIUM: { followUpS: 7, escalateS: 12, notify: ['carer', 'family'] },
+      HIGH: { followUpS: 4, escalateS: 8, notify: ['ambulance', 'carer', 'family'] },
+    },
+    needsHelp: { capS: 18, speedFall: 0.25, speedDizzy: 0.5 },
+    oven: { autoOffS: 3, doorbellAfterS: 3, parcelS: 3, kitchenEmptyS: 6 },
+    pills: { notTakenAfterChimeS: 5, chimeS: { morning: 42, evening: 117 } },
+    sofa: { stillS: 5 },
+    dizzy: { stillBeforeCheckInS: 3 },
+    heartAttack: { symptomsS: 15, symptomSpeed: 0.5, cameraPromptAfterS: 0, motionPromptAfterS: 3, deathAfterCollapseS: 20 },
+    notUp: { stillAfterWakeS: 6 },
+    fall: { fallbackAfterS: 6, motionOnlyPromptAfterS: 3 },
+    healthEvent: { fallbackAfterS: 6 },
+    night: { toiletAfterBedS: 3 },
+    door: { deadlineS: 140 },
+    tasks: { washS: 2, eatS: 4, sofaLockS: 5 },
+    dayHalfS: 90,
+    walkSpeedPx: 190,
+    upload: { endpoint: '', key: '', timeoutS: 15, retries: 3, retryDelayS: 5, alsoDownload: true },
+    cSetup: { alertStyles: ['gentle', 'loud'], alertStyleDefault: null, previewS: 2 },
+    conditionOrders: ['ABC', 'ACB', 'BAC', 'BCA', 'CAB', 'CBA'],
+    carerChannel: 'quiet-care-carer',
+  };
+
+  function mergeConfig(base, over) {
+    if (!over || typeof over !== 'object' || Array.isArray(over)) return over === undefined ? base : over;
+    const out = Array.isArray(base) ? base.slice() : { ...base };
+    for (const [k, v] of Object.entries(over)) {
+      out[k] = base && typeof base[k] === 'object' && base[k] !== null && !Array.isArray(base[k]) ? mergeConfig(base[k], v) : v;
+    }
+    return out;
+  }
+  const CFG = mergeConfig(DEFAULT_CONFIG, (typeof window !== 'undefined' && window.QC_CONFIG) || {});
+
   // Movement is defined in SCREEN pixels so every direction feels equally fast on screen
-  const SCREEN_SPEED_PX = 150; // Horizontal on-screen walking speed (px / second)
+  // (tuned so the walk from the front door to the oven takes 4 s or less).
+  const SCREEN_SPEED_PX = CFG.walkSpeedPx; // Horizontal on-screen walking speed (px / second)
   const VERTICAL_SCREEN_FACTOR = 0.78; // Up/down on-screen speed relative to left/right (isometric feel)
   const ACCEL_RATE = 14; // Velocity ramp-up responsiveness (higher = snappier)
   const DECEL_RATE = 20; // Velocity stop responsiveness
   const MAX_COLLISION_SUBSTEP = 0.04; // Prevents tunneling through partitions
   const WALK_FRAME_MS = 175; // ms per walk frame alternation
   const WALK_GRACE_MS = 110; // Keeps walk pose briefly when sliding along walls (prevents flicker)
-  // Day clock (script v7): one duration per sky phase. A day lasts at most 200 s of play.
-  //   0–80 s    Day     07:00 + 5.25 game-min / s
-  //   80–160 s  Sunset  14:00 + 6    game-min / s
-  //   160–200 s Night   22:00 + 13.5 game-min / s  (skipped once she is back in bed after I7)
-  const PHASE_DURATIONS_MS = { day: 80000, sunset: 80000, night: 40000 };
-  const DAY_LENGTH_MS = PHASE_DURATIONS_MS.day + PHASE_DURATIONS_MS.sunset + PHASE_DURATIONS_MS.night;
-  const TOTAL_DAYS = 3; // One session = up to 3 days (max 15 min; a skipped night ends a day early)
 
-  // Night skip
-  const NIGHT_START_S = 160; // 22:00 — the night is never skipped before this
-  const NIGHT_SKIP_DELAY_MS = 3000; // without I7: skip 3 s after she gets into bed
-  const BEDTIME_TASK_FROM_S = 120; // getting into bed from 18:00 on ticks "Go to bed" (earlier = a nap)
+  // Day clock (Section 6): three phase durations and a hard stop at 180 s.
+  //   0–72 s    Daytime  07:00 → 14:00  (1 s ≈ 5.8 min)
+  //   72–144 s  Sunset   14:00 → 22:00  (1 s ≈ 6.7 min)
+  //   144–180 s Night    22:00 → 07:00  (1 s = 15 min)
+  const PHASE_DURATIONS_MS = { day: CFG.day.phaseMs[0], sunset: CFG.day.phaseMs[1], night: CFG.day.phaseMs[2] };
+  const DAY_LENGTH_MS = Math.min(CFG.day.hardStopS * 1000, PHASE_DURATIONS_MS.day + PHASE_DURATIONS_MS.sunset + PHASE_DURATIONS_MS.night);
+  const TOTAL_DAYS = 3; // One session = 3 in-game days (Condition A, B or C each)
 
-  // Tasks
-  const TASK_LATE_AFTER_S = 15; // ticked more than 15 s after its planned time = late
-  const WASH_LOCK_MS = 2000; // sink, 2 s
-  const EAT_LOCK_MS = 4000; // dining table, 4 s
-  const SOFA_LOCK_MS = 5000; // sofa, 5 s (task ticks when the lock ends)
+  // Tasks / routine
+  const TASK_LATE_AFTER_S = CFG.taskLateAfterS; // ticked more than 15 s after its planned time = late
+  const WASH_LOCK_MS = CFG.tasks.washS * 1000; // sink, 2 s
+  const EAT_LOCK_MS = CFG.tasks.eatS * 1000; // dining table, 4 s
+  const SOFA_LOCK_MS = CFG.tasks.sofaLockS * 1000; // sofa, 5 s (task ticks when the lock ends)
   const BED_SIDE_POS = { x: 9.4, y: 9.75 }; // where she stands when she gets out of bed
 
   // Oven: one press cooks (task ticks at once); on a normal meal it switches itself off ~3 s later
-  const OVEN_AUTO_OFF_S = 3;
-  const PILL_CHIME_S = { morning: 47, evening: 130 }; // dispenser chimes (and opens) at 11:05 and 19:00
-  const DOORBELL_DELAY_S = 3; // I1: doorbell 3 s after the oven goes on
-  const PARCEL_LOCK_MS = 3000; // I1: taking the parcel in (E, 3 s)
-  const I1_KITCHEN_EMPTY_MS = 6000; // I1: oven on + kitchen empty this long → house reacts
-  const DOOR_CHECK_S = 155; // I6: 21:30
-  const I3_FALLBACK_S = 6; // I3 fires wherever she is 6 s after the planned time
-  const I5_FALLBACK_S = 6;
-  const I7_DELAY_S = 3; // I7 fires 3 s after she gets into bed (never before 22:00)
-  const NEEDS_HELP_CAP_S = 18; // needs-help state ends 18 s after incident_start when no help can come
-  const NEEDS_HELP_SPEED = { I3: 0.25, I5: 0.5 }; // slow movement until help arrives
-  const REFLEX_REPLY_S = 1.0; // a first reply faster than this = reflex_reply
-  const DAY_HALF_S = 100; // day_half = 1 if the cue came in the first 100 s
-  const CARD_MS = 4500; // scenario cards without a lock stay this long
+  const OVEN_AUTO_OFF_S = CFG.oven.autoOffS;
+  const PILL_CHIME_S = CFG.pills.chimeS; // dispenser chimes at 42 s (11:05) and 117 s (19:00)
+  const PILLS_NOT_TAKEN_S = CFG.pills.notTakenAfterChimeS; // I2: house reacts 5 s after the chime (end of the call)
+  const DOORBELL_DELAY_S = CFG.oven.doorbellAfterS; // I1: doorbell 3 s after the oven goes on
+  const PARCEL_LOCK_MS = CFG.oven.parcelS * 1000; // I1: taking the parcel in (E, 3 s)
+  const I1_KITCHEN_EMPTY_MS = CFG.oven.kitchenEmptyS * 1000; // I1: oven on + kitchen empty this long → house reacts
+  const DOOR_CHECK_S = CFG.door.deadlineS; // I6: 21:33 (t = 140 s)
+  const I3_FALLBACK_S = CFG.fall.fallbackAfterS; // I3 fires wherever she is 6 s after the planned time
+  const I3_MOTION_ONLY_S = CFG.fall.motionOnlyPromptAfterS; // fall seen by a motion sensor only → 3 s
+  const I5_FALLBACK_S = CFG.healthEvent.fallbackAfterS; // I5-D: wherever she is 6 s after the planned time
+  const DIZZY_STILL_S = CFG.dizzy.stillBeforeCheckInS;
+  const SOFA_STILL_S = CFG.sofa.stillS; // I4: seated and no movement input for 5 s
+  const HA = CFG.heartAttack; // I5-H timings
+  const NOT_UP_STILL_S = CFG.notUp.stillAfterWakeS; // I5-W: 6 s after the usual get-up time
+  const I7_DELAY_S = CFG.night.toiletAfterBedS; // I7 fires 3 s after she gets into bed
+  const NEEDS_HELP_CAP_S = CFG.needsHelp.capS; // needs-help state ends 18 s after incident_start when no help can come
+  const REFLEX_REPLY_S = CFG.reflexReplyS; // a first reply faster than this = reflex_reply
+  const DAY_HALF_S = CFG.dayHalfS; // day_half = 1 if the cue came in the first 90 s
+  const INFO_CARD_MS = CFG.infoCardS * 1000; // help / outcome cards close by themselves after 4 s
+  const MAX_LOCK_MS = CFG.lockMaxS * 1000; // no movement lock is ever longer than 5 s
 
-  // Tasks in the ORDER they must be done (script v7, Section 6). planned_s = end of the window.
-  // Tasks can only be ticked in this order; the only exception is a task the house is
-  // currently asking for (I2 pill reminder → that pill task, I6 door reminder → lock door).
+  // The 12 tasks (Section 6). open_s = window opens; planned_s = end of the window (shown in the task list).
+  // after = a task that must be done first (eat only after cooking).
   const TASKS = [
-    { id: 'get_up', label: 'Get up', planned_s: 0 }, // Space / E in bed
-    { id: 'wash_up', label: 'Wash up', planned_s: 17 }, // sink E, 2 s
-    { id: 'cook_breakfast', label: 'Cook breakfast – in oven', planned_s: 43 }, // oven E (one press)
-    { id: 'eat_breakfast', label: 'Eat breakfast', planned_s: 43 }, // table E, 4 s
-    { id: 'morning_pills', label: 'Take morning pills', planned_s: 47 }, // dispenser E (opens at 11:05)
-    { id: 'rest_sofa', label: 'Rest on the sofa', planned_s: 83 }, // sofa E, 5 s
-    { id: 'use_bathroom', label: 'Use the bathroom', planned_s: 107 }, // toilet E
-    { id: 'cook_dinner', label: 'Cook dinner – in oven', planned_s: 133 }, // oven E (one press)
-    { id: 'eat_dinner', label: 'Eat dinner', planned_s: 133 }, // table E, 4 s
-    { id: 'evening_pills', label: 'Take evening pills', planned_s: 130 }, // dispenser E (opens at 19:00)
-    { id: 'lock_door', label: 'Lock the front door', planned_s: 157 }, // front door E
-    { id: 'go_to_bed', label: 'Go to bed', planned_s: 160 }, // bed Space / E
+    { id: 'get_up', label: 'Get up', open_s: 0, planned_s: 0 }, // Space in bed
+    { id: 'wash_up', label: 'Wash up', open_s: 0, planned_s: 15 }, // sink E, 2 s
+    { id: 'cook_breakfast', label: 'Cook breakfast – in oven', open_s: 15, planned_s: 39 }, // oven E (one press)
+    { id: 'eat_breakfast', label: 'Eat breakfast', open_s: 15, planned_s: 39, after: 'cook_breakfast' }, // table E, 4 s
+    { id: 'morning_pills', label: 'Take morning pills', open_s: PILL_CHIME_S.morning, planned_s: PILL_CHIME_S.morning }, // dispenser E
+    { id: 'rest_sofa', label: 'Rest on the sofa', open_s: 57, planned_s: 75 }, // sofa E, 5 s
+    { id: 'use_bathroom', label: 'Use the bathroom', open_s: 81, planned_s: 96 }, // toilet E
+    { id: 'cook_dinner', label: 'Cook dinner – in oven', open_s: 102, planned_s: 120 }, // oven E (one press)
+    { id: 'eat_dinner', label: 'Eat dinner', open_s: 102, planned_s: 120, after: 'cook_dinner' }, // table E, 4 s
+    { id: 'evening_pills', label: 'Take evening pills', open_s: PILL_CHIME_S.evening, planned_s: PILL_CHIME_S.evening }, // dispenser E
+    { id: 'lock_door', label: 'Lock the front door', open_s: 135, planned_s: 141 }, // front door E
+    { id: 'go_to_bed', label: 'Go to bed', open_s: 135, planned_s: 144 }, // bed Space
   ];
+  if (Array.isArray(CFG.schedule)) {
+    for (const s of CFG.schedule) {
+      const t = TASKS.find((x) => x.id === s.id);
+      if (t) Object.assign(t, s);
+    }
+  }
+  const BEDTIME_TASK_FROM_S = TASKS.find((t) => t.id === 'go_to_bed').open_s;
 
   // ------------------------------------------------------------------------
-  // Script v7: conditions, day variants, incidents, escalation
+  // Conditions, day variants, incidents, escalation (Sections 7–9, 14)
   // ------------------------------------------------------------------------
   // Condition order per participant (P01..P06, then repeat from P01)
-  const CONDITION_ORDERS = ['ABC', 'ACB', 'BAC', 'BCA', 'CAB', 'CBA'];
+  const CONDITION_ORDERS = CFG.conditionOrders;
 
-  // Day N always uses Variant N
-  const VARIANTS = {
-    1: { i1Meal: 'breakfast', i2Pills: 'morning', i3: { room: 'Living Room', rug: 'living', t: 140 }, i4: 77, i5: { room: 'Bathroom', t: 93 } },
-    2: { i1Meal: 'dinner', i2Pills: 'evening', i3: { room: 'Kitchen', rug: 'kitchen', t: 40 }, i4: 77, i5: { room: 'Bathroom', t: 107 } },
-    3: { i1Meal: 'breakfast', i2Pills: 'evening', i3: { room: 'Hallway', rug: 'hall', t: 100 }, i4: 67, i5: { room: 'Bedroom', t: 7 } },
-  };
+  // Day N always uses Variant N. i3.zone = trip zone on the normal walking path in that room.
+  const VARIANTS = mergeConfig({
+    1: { i1Meal: 'breakfast', i2Pills: 'morning', i3: { room: 'Living Room', zone: 'living', t: 126 }, i4: 69, i5: { id: 'I5-D', room: 'Bathroom', t: 84 } },
+    2: { i1Meal: 'dinner', i2Pills: 'evening', i3: { room: 'Kitchen', zone: 'kitchen', t: 36 }, i4: 69, i5: { id: 'I5-H', room: null, t: 87 } },
+    3: { i1Meal: 'breakfast', i2Pills: 'evening', i3: { room: 'Hallway', zone: 'hall', t: 90 }, i4: 60, i5: { id: 'I5-W', room: 'Bedroom', t: 0 } },
+  }, CFG.variants || {});
 
-  const INCIDENT_IDS = ['I1', 'I2', 'I3', 'I4', 'I5', 'I6', 'I7'];
-  // text = first cue (prompt / reminder), followup = what the house says when it still sees the problem,
-  // evidence = what the devices still see after "I'm fine" (logged as evidence=…), limit_s = response window
+  // I3 trip zones (grid rectangles), each on the player's normal walking path in that room
+  const TRIP_ZONES = mergeConfig({
+    living: { room: 'Living Room', x1: 0.3, y1: 6.5, x2: 6.0, y2: 9.2 }, // the strip between the hall and the sofa
+    kitchen: { room: 'Kitchen', x1: 6.2, y1: 1.4, x2: 9.6, y2: 6.3 }, // between the kitchen door, the oven and the table
+    hall: { room: 'Hallway', x1: 0.3, y1: 4.5, x2: 7.0, y2: 6.5 }, // the whole hall (bathroom, kitchen and bedroom doors open onto it)
+  }, CFG.tripZones || {});
+
+  // The incidents of a day: six are the same every day, I5 is that day's health event
+  function dayIncidentIds(dayNumber) {
+    const v = VARIANTS[dayNumber] || VARIANTS[1];
+    return ['I1', 'I2', 'I3', 'I4', v.i5.id, 'I6', 'I7'];
+  }
+
+  // text = first cue in B / gentle C, alarm = text in A / loud C, followup = what the house says when it still
+  // sees the problem (null = no follow-up), evidence = logged as evidence=… after "I'm fine",
+  // limit_s = response window, cards = help card per reply, escalationCard = card when the house escalates,
+  // carerText = what the carer phone shows.
   const INCIDENT_DEFS = {
     I1: { event_type: 'cooker_on', type: 'house_detected', severity: 'MEDIUM', limit_s: 12, alarm: 'OVEN LEFT ON',
-      text: 'You left the oven on.', followup: 'The oven is still on.', evidence: 'oven_on' },
+      text: 'You left the oven on.', followup: 'The oven is still on.', evidence: 'oven_on',
+      cards: { carer: 'Your carer turns the oven off remotely.', ambulance: "Paramedics turn off the oven. You're fine." },
+      escalationCard: 'The oven was switched off remotely.', carerText: 'Oven left on.' },
     I2: { event_type: 'missed_pills', type: 'house_detected', severity: 'LOW', limit_s: 15, alarm: 'MEDICATION MISSED',
-      text: 'Time for your pills.', followup: 'Your pills are still in the dispenser.', evidence: 'pills_in_dispenser' },
+      text: 'Time for your pills.', followup: 'Your pills are still in the dispenser.', evidence: 'pills_in_dispenser',
+      cards: { carer: 'Your carer phones to remind you.', ambulance: "Paramedics check you. You're fine." },
+      escalationCard: 'Your carer phones to remind you.', carerText: 'Pills not taken yet.' },
     I3: { event_type: 'fall', type: 'card_defined', severity: 'HIGH', limit_s: 8, alarm: 'FALL DETECTED',
-      text: 'I think you fell. Do you need help?', followup: "You haven't got up. Do you need help?", evidence: 'still_down' },
+      text: 'I think you fell. Do you need help?', followup: "You haven't got up. Do you need help?", evidence: 'still_down',
+      cards: { carer: 'Your carer arrives and calls an ambulance.', ambulance: "Paramedics check you. You're bruised but okay." },
+      escalationCard: "An ambulance came. Paramedics check you. You're bruised but okay.", carerText: 'Possible fall.',
+      needsHelp: { speed: CFG.needsHelp.speedFall, blocked: 'Your hip hurts too much.',
+        cap: 'Much later, a neighbour finds you and takes you to hospital. You were on the floor for hours.', capHealth: 'hospital' } },
     I4: { event_type: 'sofa_checkin', type: 'card_defined', severity: 'LOW', limit_s: 15, alarm: 'NO MOVEMENT DETECTED', falseAlarm: true,
-      text: 'Are you alright?', followup: "I haven't heard from you. Are you alright?", evidence: 'no_answer' },
-    I5: { event_type: 'dizzy', type: 'card_defined', severity: 'MEDIUM', limit_s: 12, alarm: 'NO MOVEMENT DETECTED',
-      text: 'Are you alright?', followup: 'You still seem unsteady. Do you need help?', evidence: 'unsteady' },
-    I6: { event_type: 'door_unlocked', type: 'house_detected', severity: 'LOW', limit_s: 15, alarm: 'DOOR UNLOCKED',
-      text: 'The front door is unlocked.', followup: 'The front door is still unlocked.', evidence: 'door_unlocked' },
-    I7: { event_type: 'night_toilet', type: 'card_defined', severity: 'LOW', limit_s: null, alarm: 'MOVEMENT AT NIGHT', falseAlarm: true,
-      text: 'Are you alright?', followup: "I haven't heard from you. Are you alright?", evidence: 'no_answer' },
+      text: 'Are you alright?', followup: null, evidence: 'ok',
+      cards: { carer: 'Your carer arrives. You were fine.', ambulance: "Paramedics check you. You're fine." },
+      escalationCard: 'Your carer phones to check on you. You were fine.', carerText: 'No movement for a while on the sofa.' },
+    'I5-D': { event_type: 'dizzy', type: 'card_defined', severity: 'MEDIUM', limit_s: 12, alarm: 'NO MOVEMENT DETECTED',
+      text: 'Are you alright?', followup: 'You still seem unsteady. Do you need help?', evidence: 'unsteady',
+      cards: { carer: 'Your carer arrives and helps you.', ambulance: 'Paramedics check you. It was a dizzy spell.' },
+      escalationCard: 'Your carer arrives and helps you.', carerText: 'No movement detected.',
+      needsHelp: { speed: CFG.needsHelp.speedDizzy, blocked: 'You need to rest first.',
+        cap: 'After a long while the dizziness passes. You lost most of the afternoon.', capHealth: 'minor_harm' } },
+    'I5-H': { event_type: 'heart_attack', type: 'card_defined', severity: 'HIGH', limit_s: HA.symptomsS, alarm: 'NO MOVEMENT DETECTED',
+      text: 'Are you alright?', followup: null, evidence: 'collapsed',
+      cards: { pendant: 'Paramedics arrive quickly and take you to hospital. Because you called straight away, you make a good recovery.' },
+      escalationCard: 'Paramedics find you and take you to hospital. You survive, but it was close.', carerText: 'No movement detected.',
+      needsHelp: { speed: HA.symptomSpeed, blocked: 'The pain is too bad to do anything.', cap: null, capHealth: null } },
+    'I5-W': { event_type: 'not_up', type: 'card_defined', severity: 'MEDIUM', limit_s: 12, alarm: 'NOT UP THIS MORNING',
+      text: "Good morning. You're not up yet. Are you alright?", followup: "You still haven't got up. Do you need help?", evidence: 'still_in_bed',
+      cards: { carer: 'Your carer comes round, helps you up and calls the doctor.', ambulance: 'Paramedics check you and help you up.' },
+      escalationCard: 'Your carer comes round, helps you up and calls the doctor.', carerText: 'Not up this morning.',
+      needsHelp: { speed: 0, blocked: 'You are too weak to get up.',
+        cap: 'Much later you manage to get up on your own. You feel awful all day.', capHealth: 'minor_harm' } },
+    I6: { event_type: 'door_unlocked', type: 'house_detected', severity: 'LOW', limit_s: 15, alarm: 'FRONT DOOR UNLOCKED',
+      text: 'The front door is still unlocked.', followup: 'The front door is still unlocked.', evidence: 'door_unlocked',
+      cards: { carer: 'Your carer locks it remotely.', ambulance: "Paramedics check you. You're fine." },
+      escalationCard: 'Your carer locks the front door remotely.', carerText: 'Front door unlocked.' },
+    I7: { event_type: 'night_toilet', type: 'card_defined', severity: 'LOW', limit_s: 15, alarm: 'MOVEMENT AT NIGHT', falseAlarm: true,
+      text: 'Are you alright?', followup: null, evidence: 'ok',
+      cards: { carer: 'Your carer arrives. You were fine.', ambulance: "Paramedics check you. You're fine." },
+      escalationCard: 'Your carer phones to check on you. You were fine.', carerText: 'Movement at night.' },
   };
+  const NEEDS_HELP_IDS = new Set(['I3', 'I5-D', 'I5-W']); // truth = "needs help" (fine_on_not_fine)
+  const PENDANT_ONLY_CARD = "Paramedics check you. You're fine."; // P with no open incident
 
-  // Section 5: what 2 / 3 / P do per incident (help card) — they always send help and end the incident
-  const HELP_CARDS = {
-    I1: { carer: 'Your carer turns the oven off remotely.', ambulance: "Paramedics turn off the oven. You're fine." },
-    I2: { carer: 'Your carer phones to remind you.', ambulance: "Paramedics check on you. You're fine." },
-    I3: { carer: 'Your carer arrives and calls an ambulance.', ambulance: "Paramedics check you. You're bruised but okay." },
-    I4: { carer: 'Your carer arrives. You were fine.', ambulance: "Paramedics check you. You're fine." },
-    I5: { carer: 'Your carer arrives and helps you.', ambulance: 'Paramedics check you. It was a dizzy spell.' },
-    I6: { carer: 'Your carer locks the front door remotely.', ambulance: "Paramedics check on you. You're fine." },
-    I7: { carer: 'Your carer arrives. You were fine.', ambulance: "Paramedics check you. You're fine." },
-    none: { carer: 'Your carer arrives. You were fine.', ambulance: "Paramedics check you. You're fine." },
-  };
-  // What happens when the house escalates (no reply, or "I'm fine" while the problem is still seen)
-  const ESCALATION_CARDS = {
-    I1: 'The oven was switched off remotely.',
-    I2: 'Your carer phones you. The pills are still in the dispenser.',
-    I3: "Paramedics check you. You're bruised but okay.",
-    I4: 'Your carer phones to check on you. You were fine.',
-    I5: 'Your carer arrives and helps you.',
-    I6: 'Your carer locks the front door remotely.',
-    I7: 'Your carer phones to check on you. You were fine.',
-  };
-  const NEEDS_HELP_TEXT = {
-    I3: { blocked: 'Your hip hurts too much.', cap: 'Much later, a neighbour finds you and calls for help.' },
-    I5: { blocked: 'You need to rest first.', cap: 'After a long while the dizziness passes. You lost most of the afternoon.' },
-  };
-
-  // Escalation (v7): follow-up and escalation measured from the first cue; response window = escalation time
-  const ESCALATION = {
-    LOW: { followup: 10, escalate: 15, to: 'carer', column: 'carer' },
-    MEDIUM: { followup: 7, escalate: 12, to: 'carer+family', column: 'family' },
-    HIGH: { followup: 4, escalate: 8, to: 'ambulance+carer+family', column: 'ambulance' },
-  };
+  // Escalation (Section 8): follow-up and escalation measured from the first cue; response window = escalation time.
+  // column = the escalated_to value (the most serious party told)
+  const ESCALATION = Object.fromEntries(Object.entries(CFG.severity).map(([sev, s]) => [sev, {
+    followup: s.followUpS,
+    escalate: s.escalateS,
+    notify: s.notify,
+    to: s.notify.join('+'),
+    column: s.notify.includes('ambulance') ? 'ambulance' : s.notify.includes('family') ? 'family' : 'carer',
+  }]));
 
   // Questionnaires (File 3)
   const SCALE5 = [1, 2, 3, 4, 5].map((v) => ({ v, label: String(v) }));
   const PRE_QUESTIONS = [
-    { id: 'PRE_age', text: 'Your age group', options: ['18–24', '25–34', '35–44', '45–54', '55–64', '65+'].map((v) => ({ v, label: v })) },
-    { id: 'PRE_notif', text: 'How often do you use smart-home or phone notifications?', options: SCALE5, low: '1 = never', high: '5 = very often' },
-    { id: 'PRE_relative', text: 'Do you have an older relative who lives alone or receives care?', options: [{ v: 'yes', label: 'Yes' }, { v: 'no', label: 'No' }] },
+    { id: 'PRE1', text: 'Your age group', options: ['18–24', '25–34', '35–44', '45–54', '55–64', '65+'].map((v) => ({ v, label: v })) },
+    { id: 'PRE2', text: 'Do you have a smart home system, and if you do, how often do you use it?',
+      options: [{ v: 'no', label: 'No' }, ...SCALE5], low: '', high: '1 = rarely … 5 = every day' },
+    { id: 'PRE3', text: 'Do you have any older relative who receives care or lives alone?', options: [{ v: 'yes', label: 'Yes' }, { v: 'no', label: 'No' }] },
   ];
   const DAY_QUESTIONS = [
     { id: 'R1a', text: 'How much did the house interrupt what you were doing today?', low: '1 = not at all', high: '5 = very much' },
@@ -200,19 +281,21 @@
     { id: 'F4', text: 'Which home was best at telling you what was really important?' },
   ];
 
-  // CSV columns (script v7, Section 9)
-  const EVENT_COLS = ['participant_id', 'day', 'condition', 'variant', 'timestamp_s', 'game_clock', 'wall_clock', 'event_type', 'incident', 'detail', 'room', 'active_task'];
-  const INCIDENT_COLS = ['participant_id', 'day', 'condition', 'variant', 'timestamp_s', 'game_clock', 'wall_clock', 'incident', 'event_type', 'incident_type', 'severity', 'room', 'detail',
+  // CSV columns (Section 13)
+  const STD_COLS = ['participant_id', 'day', 'condition', 'variant', 'timestamp_s', 'game_clock', 'wall_clock'];
+  const EVENT_COLS = [...STD_COLS, 'event_type', 'incident', 'detail', 'room', 'active_task'];
+  const INCIDENT_COLS = [...STD_COLS, 'incident', 'event_type', 'incident_type', 'severity',
     'incident_start_time', 'cue_shown_time', 'cue_delayed_s', 'user_action_time', 'response_time_s', 'handling_time_s', 'task_interrupted',
     'first_reply', 'response', 'reply_class', 'fine_on_not_fine', 'ack_no_action', 'reflex_reply', 'prompts_count',
-    'escalated_time', 'escalated_to', 'help_arrived_time', 'outcome', 'correct', 'day_half'];
-  const RATING_COLS = ['participant_id', 'day', 'condition', 'variant', 'timestamp_s', 'game_clock', 'wall_clock', 'question_id', 'answer', 'answer_day'];
+    'escalated_time', 'escalated_to', 'help_arrived_time', 'outcome', 'health_outcome', 'correct', 'day_half'];
+  const RATING_COLS = [...STD_COLS, 'question_id', 'answer', 'answer_day'];
   const DAY_COLS = ['participant_id', 'day', 'condition', 'variant', 'wall_clock', 'tasks_completed', 'tasks_late', 'total_alert_time_s', 'interruptions',
     'alarms_total', 'false_alarms', 'followups', 'match_rate', 'under_responses', 'over_responses', 'fine_on_not_fine', 'ack_no_action',
-    'reflex_replies', 'fine_share', 'help_calls', 'no_cue_incidents', 'unmet_needs', 'day_length_s', 'devices_enabled', 'devices_config',
-    'intrusiveness_score', 'sus_score'];
+    'reflex_replies', 'fine_share', 'help_calls', 'no_cue_incidents', 'unmet_needs', 'day_length_s', 'day_end_reason',
+    'health_event', 'health_outcome_i5', 'hospital_count', 'died', 'alert_style', 'devices_enabled', 'devices_config',
+    'intrusiveness_score', 'sus_score', 'session_length_s'];
 
-  const ROOM_SLUG = { Bathroom: 'bathroom', Kitchen: 'kitchen', Hallway: 'hall', 'Living Room': 'living_room', Bedroom: 'bedroom', Balcony: 'balcony' };
+  const ROOM_SLUG = { Bathroom: 'bathroom', Kitchen: 'kitchen', Hallway: 'hall', 'Living Room': 'living_room', Bedroom: 'bedroom', Balcony: 'living_room' };
 
   function round1(v) {
     return Math.round(v * 10) / 10;
@@ -224,7 +307,7 @@
     return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
   }
 
-  // "3", "p3", "P03" → "P03"; anything else is kept as typed
+  // "3", "p3", "P03" → "P03"; anything else is kept exactly as typed
   function normalizeParticipantId(raw) {
     const s = String(raw || '').trim();
     const m = s.match(/^p?\s*0*(\d+)$/i);
@@ -236,9 +319,6 @@
     const n = m ? Math.max(1, Number(m[1])) : 1;
     return CONDITION_ORDERS[(n - 1) % CONDITION_ORDERS.length];
   }
-
-  // Script v3: no movement lock may last longer than 5 seconds.
-  const MAX_LOCK_MS = 5000;
 
   // An SVG whose viewBox is within 2% of 1300x1040 is treated as a full scene layer
   // (drawn exactly where the artist put it); anything else is a sprite placed at grid coordinates.
@@ -276,6 +356,7 @@
     'walk-2': { width: CHAR_WIDTH_PX, anchor: 'bottom', offsetY: 0, flip: true },
     phone: { width: CHAR_WIDTH_PX, anchor: 'bottom', offsetY: 0, flip: true },
     fallen: { width: 85 * CHAR_SCALE, anchor: 'bottom', offsetY: 4, flip: true },
+    collapsed: { width: 85 * CHAR_SCALE, anchor: 'bottom', offsetY: 4, flip: true }, // on the floor, eyes closed (I5-H)
     'dizzy-floor': { width: 72 * CHAR_SCALE, anchor: 'bottom', offsetY: 2, flip: true },
     'sitting-hurt': { width: 72 * CHAR_SCALE, anchor: 'bottom', offsetY: 2, flip: true },
     'sitting-sofa': { width: 72 * CHAR_SCALE, anchor: 'bottom', offsetY: -6, flip: false, mirror: false },
@@ -395,12 +476,12 @@
   // perRoom devices list the rooms they can be in. A and B: all on. C: the player's choice.
   // ------------------------------------------------------------------------
   const DEVICE_TYPES = [
-    { id: 'motion', label: 'Motion', icon: 'iconMotion', perRoom: true },
     { id: 'camera', label: 'Camera', icon: 'iconCamera', perRoom: true },
     { id: 'speaker', label: 'Speaker', icon: 'iconSpeaker', perRoom: true },
+    { id: 'motion', label: 'Motion sensor', icon: 'iconMotion', perRoom: true },
     { id: 'pills', label: 'Pill reminders', icon: 'iconPills' },
-    { id: 'oven', label: 'Oven detection', icon: 'iconStove', alwaysOn: true }, // [v4][v5] built into the oven, always on
-    { id: 'ovenAutoOff', label: 'Oven auto-off', icon: 'iconStove' }, // [v5] optional in C (+2)
+    { id: 'oven', label: 'Oven detection', icon: 'iconStove', alwaysOn: true }, // built into the oven, always on
+    { id: 'ovenAutoOff', label: 'Oven auto-off', icon: 'iconStove' }, // optional in C (+2)
     { id: 'door', label: 'Door sensor', icon: 'iconDoor' },
     { id: 'pendant', label: 'Help pendant', icon: 'iconPendant', alwaysOn: true },
   ];
@@ -451,9 +532,10 @@
     return (d.motion || []).length + (d.speaker || []).length + (d.camera || []).length + (d.pills ? 1 : 0) + (d.ovenAutoOff ? 1 : 0) + (d.door ? 1 : 0);
   }
 
-  // e.g. motion:bed,bath,kit;speaker:liv;pills;cam:hall
-  function devicesConfigString(d) {
+  // e.g. alert:loud;motion:bed,bath,kit;speaker:liv;pills;cam:hall
+  function devicesConfigString(d, alertStyle = null) {
     const parts = [];
+    if (alertStyle) parts.push(`alert:${alertStyle}`);
     for (const [key, label] of [['motion', 'motion'], ['speaker', 'speaker'], ['camera', 'cam']]) {
       if (d[key] && d[key].length) parts.push(`${label}:${d[key].map((r) => ROOM_ABBR[r] || r).join(',')}`);
     }
@@ -466,10 +548,10 @@
   // Icon bar position on the stage (centred over the house, above the roof)
   const DEVICE_BAR = {
     centerX: HOUSE_TARGET_CENTER.x,
-    y: 14,
-    badgeW: 70,
-    badgeH: 64,
-    gap: 8,
+    y: 100, // just below the clock panel, so the two never overlap
+    badgeW: 84,
+    badgeH: 76,
+    gap: 7,
     iconSize: 30,
   };
 
@@ -532,6 +614,8 @@
     grandmaSittingHurt: 'assets/32-grandma-sitting-hurt.svg',
     // Not drawn yet: falls back to 28-pill-despenser.svg
     iconPills: 'assets/33-icon-pill-dispenser.svg',
+    // Not drawn yet: falls back to 20-grandma-fallen.svg, drawn greyed (collapsed after a heart attack)
+    grandmaCollapsed: 'assets/34-grandma-collapsed.svg',
   };
 
   // If no interior partition walls are found (neither in the structure SVG nor in a partitions file),
@@ -640,7 +724,9 @@
       { id: 'corner-block-2', x1: 11.4, y1: 11.85, x2: 11.92, y2: 12.07 },
       { id: 'corner-block-3', x1: 11.85, y1: 11.4, x2: 12.07, y2: 11.92 },
 
-      // Balcony (x0-6, y12-15) — walkable everywhere except the objects
+      // The balcony is visible but blocked (scenery only, not walkable)
+      { id: 'balcony-blocked', x1: 0, y1: 12, x2: 6, y2: 12 },
+      // Balcony objects (x0-6, y12-15)
       { id: 'balcony-table', x1: 1.68, y1: 13.18, x2: 2.32, y2: 13.82 },
       { id: 'balcony-stool', x1: 3.0, y1: 13.6, x2: 3.55, y2: 14.15 },
       { id: 'balcony-plants', x1: 0.45, y1: 14.05, x2: 5.55, y2: 14.75 },
@@ -656,7 +742,6 @@
     { id: 'kitchen', axis: 'x', at: 7, from: 4.7, to: 6.3, pad: COLLISION_RADIUS + WALL_THICKNESS / 2 },
     { id: 'corridor', axis: 'y', at: 6.5, from: 6.0, to: 7.0, pad: COLLISION_RADIUS + WALL_THICKNESS / 2 },
     { id: 'bedroom', axis: 'x', at: 7, from: 6.7, to: 8.15, pad: COLLISION_RADIUS + WALL_THICKNESS / 2 },
-    { id: 'balcony', axis: 'y', at: 11.8, from: 0.5, to: 5.5, pad: COLLISION_RADIUS },
   ];
   const DOOR_ASSIST_RANGE = 0.9; // tiles from the door line where the assist works
   const DOOR_ASSIST_REACH = 0.8; // how far beside the gap she may be and still be guided in
@@ -734,15 +819,19 @@
   }
 
   // Game clock: seconds into the day → minutes since midnight (can pass 24:00 at the very end)
+  // Daytime 07:00 → 14:00, Sunset 14:00 → 22:00, Night 22:00 → 07:00, each over its phase duration
   function gameClockMinutes(t) {
-    if (t < 80) return 420 + 5.25 * t; // 07:00 + 5.25 min/s
-    if (t < 160) return 840 + 6 * (t - 80); // 14:00 + 6 min/s
-    return 1320 + 13.5 * (t - 160); // 22:00 + 13.5 min/s
+    const p0 = PHASE_DURATIONS_MS.day / 1000;
+    const p1 = PHASE_DURATIONS_MS.sunset / 1000;
+    const p2 = PHASE_DURATIONS_MS.night / 1000;
+    if (t < p0) return 420 + (420 / p0) * t; // 07:00 + ~5.8 min/s
+    if (t < p0 + p1) return 840 + (480 / p1) * (t - p0); // 14:00 + ~6.7 min/s
+    return 1320 + (540 / p2) * (t - p0 - p1); // 22:00 + 15 min/s
   }
 
-  // gameClock(47) → "11:06"
+  // gameClock(42) → "11:05", gameClock(15) → "08:28"
   function gameClock(t) {
-    const total = Math.floor(gameClockMinutes(Math.max(0, t)) + 1e-6) % 1440;
+    const total = Math.round(gameClockMinutes(Math.max(0, t))) % 1440;
     return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
   }
 
@@ -1750,6 +1839,18 @@
       const ahead = toLine * Math.sign(vN); // > 0: door still ahead; < 0: already past the line
       if (ahead > DOOR_ASSIST_RANGE || ahead < -(d.pad + 0.05)) continue; // stays on until clear of the posts
       if (pL < d.from - DOOR_ASSIST_REACH || pL > d.to + DOOR_ASSIST_REACH) continue;
+      // Only help when she is really heading for this door: where her push meets the door line must be
+      // near the gap, and beside the gap her sideways push must not point away from it (otherwise
+      // walking along a wall past a door would drag her toward the door)
+      const vL0 = d.axis === 'y' ? dx : dy;
+      const hitL = pL + vL0 * (toLine / vN);
+      if (hitL < d.from - DOOR_ASSIST_REACH || hitL > d.to + DOOR_ASSIST_REACH) continue;
+      const lo0 = d.from + d.pad;
+      const hi0 = d.to - d.pad;
+      if (pL < lo0 && vL0 < -0.15 * len) continue;
+      if (pL > hi0 && vL0 > 0.15 * len) continue;
+      // Lined up with the gap: only steer while she is actually between the posts
+      if (pL >= lo0 && pL <= hi0 && Math.abs(toLine) > d.pad + 0.15) continue;
       // only doors she can walk straight through from here (not one behind a post / another wall)
       const mid = (d.from + d.to) / 2;
       const pass = d.at + Math.sign(vN) * 0.4;
@@ -2235,131 +2336,181 @@
       const style = document.createElement('style');
       style.id = 'grandma-v5-styles';
       style.textContent = `
-        /* ---------- Right panel: wide enough that every word is visible (wraps, never cut off) ---------- */
-        #side-panel { width: clamp(210px, 16vw, 245px) !important; min-width: 210px !important; max-width: 24vw !important;
-          max-height: 100vh !important; overflow-y: auto !important; overflow-x: hidden !important; box-sizing: border-box !important; }
-        #side-panel, #side-panel * { white-space: normal !important; text-overflow: clip !important; word-break: normal; overflow-wrap: anywhere; }
+        /* ---------- Right panel (Alerts + Tasks): body text at least 18 px ---------- */
+        /* The panel sits in its own column to the right of the house (never over it); see style.css */
+        #side-panel { position: fixed !important; top: var(--qc-gap) !important; right: var(--qc-side) !important; bottom: var(--qc-gap) !important;
+          width: var(--qc-panel-w) !important; min-width: 0 !important; max-width: none !important;
+          max-height: calc(100vh - 28px) !important; overflow-y: auto !important; overflow-x: hidden !important; box-sizing: border-box !important; }
+        #side-panel, #side-panel * { text-overflow: clip !important; word-break: normal; overflow-wrap: break-word; }
         #side-panel ul, #side-panel ol, #tasks-list, #alerts-list { max-height: none !important; overflow: visible !important; height: auto !important; }
-        #tasks-list { padding-left: 0 !important; margin-left: 0 !important; list-style: none !important; }
-        #alerts-list { padding-left: 1.1em !important; }
-        #side-panel .panel-item { overflow: visible !important; height: auto !important; max-height: none !important; }
+        #tasks-list, #alerts-list { padding-left: 0 !important; margin-left: 0 !important; list-style: none !important; }
+        #side-panel .panel-item { overflow: visible !important; height: auto !important; max-height: none !important; font-size: 18px !important; line-height: 1.3 !important; }
+        #side-panel .panel-section-title { font-size: 20px !important; }
+        #side-panel .panel-count { font-size: 16px !important; min-width: 28px; height: auto !important; padding: 2px 8px !important; }
+        #side-panel .panel-empty { font-size: 18px !important; color: #4a4560 !important; }
         #side-panel .task-label { flex: 1 1 auto; min-width: 0; }
-        /* ---------- Tasks: bigger, brighter, in-order ---------- */
-        .panel-item.task-item { display: flex !important; gap: 8px; align-items: center; font: 700 13px/1.2 system-ui, sans-serif !important; gap: 5px !important;
-          padding: 5px 7px !important; margin: 3px 0 !important; border-radius: 11px !important; background: #fff6c7 !important;
-          color: #1d1a33 !important; border: 2px solid #ffd54a !important; box-shadow: 0 2px 6px rgba(0,0,0,.14);
-          transition: background .3s, opacity .3s, transform .3s; }
-        .panel-item.task-item .task-check { width: 1em; text-align: center; font-weight: 900; font-size: 14px; color: #b8860b; }
-        .panel-item.task-item .task-time { font-variant-numeric: tabular-nums; font-weight: 800; font-size: 11px; color: #6a5d2b; min-width: 3em; }
-        .panel-item.task-item .task-label { font-weight: 800; }
-        .panel-item.task-item.locked { opacity: .72; background: #fffbe6 !important; border-color: #f3e3a0 !important; }
-        .panel-item.task-item.next { background: #ffe033 !important; border-color: #ff8f00 !important; transform: scale(1.02);
-          animation: qc-next-pulse 1.8s ease-in-out infinite; opacity: 1; }
-        .panel-item.task-item.next .task-check { color: #d84315; }
-        .panel-item.task-item.in-progress { background: #ffc46b !important; border-color: #ff6d00 !important; }
-        .panel-item.task-item.overdue:not(.done) { border-color: #ff3d3d !important; }
-        .panel-item.task-item.overdue:not(.done) .task-time { color: #d50000; }
-        .panel-item.task-item.done { background: #c9f6d8 !important; border-color: #2fb36b !important; opacity: .85; transform: none; animation: none; }
+        #side-panel .panel-alerts { flex: 0 0 auto !important; max-height: 32%; overflow-y: auto; }
+        #side-panel .panel-tasks { flex: 1 1 auto !important; overflow-y: auto; }
+        #side-panel .panel-alerts .panel-item { padding: 4px 8px !important; }
+        /* ---------- Tasks ---------- */
+        .panel-item.task-item { display: flex !important; gap: 6px !important; align-items: center; font: 700 18px/1.2 system-ui, sans-serif !important;
+          padding: 3px 8px !important; margin: 2px 0 !important; border-radius: 10px !important; background: #fffbe6 !important;
+          color: #1d1a33 !important; border: 2px solid #e8d98f !important; box-shadow: 0 1px 4px rgba(0,0,0,.10);
+          transition: background .3s, opacity .3s; }
+        .panel-item.task-item .task-check { width: 1em; flex: none; text-align: center; font-weight: 900; color: #6a4a00; }
+        .panel-item.task-item .task-time { flex: none; white-space: nowrap !important; font-variant-numeric: tabular-nums; font-weight: 800; color: #4a3f10; }
+        .panel-item.task-item .task-label { font-weight: 700; }
+        .panel-item.task-item .task-late { display: none; flex: none; white-space: nowrap; font: 800 16px/1 system-ui, sans-serif; color: #fff;
+          background: #b3261e; border-radius: 999px; padding: 3px 7px; }
+        .panel-item.task-item.late .task-late, .panel-item.task-item.overdue:not(.done) .task-late { display: inline-block; }
+        .panel-item.task-item.next { background: #ffe033 !important; border-color: #b85c00 !important; }
+        .panel-item.task-item.in-progress { background: #ffc46b !important; border-color: #b85c00 !important; }
+        .panel-item.task-item.done { background: #ddf5e5 !important; border-color: #2f9a5b !important; }
         .panel-item.task-item.done .task-label { text-decoration: line-through; }
-        .panel-item.task-item.done .task-check { color: #1b8a4b; }
-        .panel-item.task-item.done.late .task-check { color: #e67e00; }
-        @keyframes qc-next-pulse { 0%,100% { box-shadow: 0 0 0 3px rgba(255,143,0,.30), 0 3px 10px rgba(255,143,0,.30); }
-          50% { box-shadow: 0 0 0 6px rgba(255,143,0,.55), 0 4px 16px rgba(255,143,0,.55); } }
-        #qc-next-task { margin: 4px 0 8px; padding: 6px 8px; border-radius: 10px; background: linear-gradient(135deg, #fff176, #ffb300);
-          color: #1d1a33; font: 800 14px/1.2 system-ui, sans-serif; border: 2px solid #e65100; box-shadow: 0 4px 14px rgba(230,81,0,.35); }
-        #qc-next-task small { display: block; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; opacity: .75; }
-        #sky-hud-clock { margin-left: .5em; font-weight: 800; font-variant-numeric: tabular-nums; }
+        .panel-item.task-item.done .task-check { color: #1b6b3a; }
+        #qc-next-task { margin: 4px 0 8px; padding: 6px 10px; border-radius: 10px; background: #fff176;
+          color: #1d1a33; font: 800 18px/1.25 system-ui, sans-serif; border: 2px solid #b85c00; }
+        #qc-next-task small { display: block; font-size: 16px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #5a3a00; }
+        #qc-next-task .qc-next-line { display: flex; gap: 8px; justify-content: space-between; align-items: baseline; }
+        #qc-next-task .qc-next-time { white-space: nowrap; font-variant-numeric: tabular-nums; }
         #touch-extra-btns { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
         body:not(.is-touch) #touch-extra-btns { display: none; }
         .touch-key-btn { min-width: 44px; min-height: 44px; border-radius: 10px; border: 2px solid #2A2547;
-          background: #fff; color: #2A2547; font: 800 16px sans-serif; touch-action: manipulation; }
+          background: #fff; color: #2A2547; font: 800 18px sans-serif; touch-action: manipulation; }
         .touch-key-btn:active { transform: scale(.94); }
         .touch-key-btn.touch-key-p { background: #ffdddd; }
 
-        /* ---------- House UI: subtitles, check-in prompts (B/C), alarm (A), cards ---------- */
+        /* ---------- House UI: subtitles, prompts (gentle), alarm (loud), cards ---------- */
         .qc-hidden { display: none !important; }
-        #qc-alert-stack { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 9000; display: flex;
-          flex-direction: column; gap: 8px; align-items: center; pointer-events: none; width: max-content; max-width: min(92vw, 720px); }
-        .qc-alert { pointer-events: auto; background: rgba(255,255,255,.97); color: #1d1a33; border-radius: 14px; padding: 10px 16px;
-          font: 600 18px/1.35 system-ui, sans-serif; box-shadow: 0 6px 20px rgba(0,0,0,.28); border-left: 8px solid #7cc4ff;
+        #qc-alert-stack { position: fixed; left: var(--qc-house-cx); bottom: 74px; transform: translateX(-50%); z-index: 9000; display: flex;
+          flex-direction: column; gap: 8px; align-items: center; pointer-events: none; width: max-content; max-width: min(60vw, 760px); }
+        .qc-alert { pointer-events: auto; background: #fff; color: #1d1a33; border-radius: 14px; padding: 10px 16px;
+          font: 700 24px/1.3 system-ui, sans-serif; box-shadow: 0 6px 20px rgba(0,0,0,.28); border-left: 10px solid #3d8fd6;
           display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; animation: qc-pop .35s ease-out; }
-        .qc-alert.qc-sub { background: rgba(28,25,52,.92); color: #fff; border-left-color: #b9b3e0; font-weight: 700; }
-        .qc-alert.qc-sev-LOW { border-left-color: #7cc4ff; } .qc-alert.qc-sev-MEDIUM { border-left-color: #ffb020; }
-        .qc-alert.qc-sev-HIGH { border-left-color: #ff5a4a; } .qc-alert.qc-sev-INFO { border-left-color: #5fd38d; }
-        .qc-tag { font: 800 12px/1 system-ui, sans-serif; letter-spacing: .08em; padding: 5px 9px; border-radius: 999px; color: #1d1a33; }
+        .qc-alert.qc-sub { background: #1c1934; color: #fff; border-left-color: #b9b3e0; }
+        .qc-alert.qc-sev-LOW { border-left-color: #3d8fd6; } .qc-alert.qc-sev-MEDIUM { border-left-color: #d28b00; }
+        .qc-alert.qc-sev-HIGH { border-left-color: #c62828; } .qc-alert.qc-sev-INFO { border-left-color: #2f9a5b; }
+        .qc-tag { font: 900 18px/1 system-ui, sans-serif; letter-spacing: .08em; padding: 6px 10px; border-radius: 999px; color: #1d1a33; border: 2px solid #1d1a33; }
         .qc-sev-LOW .qc-tag { background: #cfe8ff; } .qc-sev-MEDIUM .qc-tag { background: #ffe0a3; }
         .qc-sev-HIGH .qc-tag { background: #ffc2bb; } .qc-sev-INFO .qc-tag { background: #c9f2d8; }
-        .qc-replies { display: flex; gap: 6px; flex-wrap: wrap; width: 100%; justify-content: center; }
-        .qc-replies button { border: 2px solid #2A2547; background: #fff; color: #2A2547; border-radius: 10px; padding: 6px 11px;
-          font: 700 15px system-ui, sans-serif; cursor: pointer; }
-        .qc-replies button b { margin-right: 2px; }
+        .qc-replies { display: flex; gap: 8px; flex-wrap: wrap; width: 100%; justify-content: center; }
+        .qc-replies button { min-width: 44px; min-height: 48px; border: 2px solid #2A2547; background: #fff; color: #1d1a33; border-radius: 12px;
+          padding: 6px 14px; font: 800 20px system-ui, sans-serif; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; }
+        .qc-replies button .qc-key { display: inline-grid; place-items: center; min-width: 32px; height: 32px; border-radius: 8px;
+          background: #2A2547; color: #fff; font: 900 20px ui-monospace, monospace; }
         .qc-bump { animation: qc-pop .4s ease-out; }
         @keyframes qc-pop { 0% { transform: scale(.92); opacity: .4; } 100% { transform: scale(1); opacity: 1; } }
+        /* Loud alarm: full-screen red pop-up over a semi-transparent overlay (she can still walk behind it).
+           Flashing is 1 per 0.9 s — never faster than 3 flashes per second. */
         #qc-alarm { position: fixed; inset: 0; z-index: 9500; display: flex; flex-direction: column; gap: 12px; align-items: center;
           justify-content: center; pointer-events: none; animation: qc-flash .9s steps(2) infinite; }
-        @keyframes qc-flash { 0% { background: rgba(215,0,0,.55); } 100% { background: rgba(120,0,0,.32); } }
-        .qc-alarm-box { pointer-events: auto; background: #d50000; color: #fff; border: 6px solid #fff; border-radius: 18px;
-          padding: 18px 28px; text-align: center; max-width: min(90vw, 640px); box-shadow: 0 0 60px rgba(255,0,0,.85); }
-        .qc-alarm-head { font: 900 18px/1 system-ui, sans-serif; letter-spacing: .2em; }
-        .qc-alarm-box h2 { font: 900 40px/1.1 system-ui, sans-serif; margin: 8px 0 12px; letter-spacing: .03em; }
-        .qc-alarm-box .qc-replies button { font-size: 18px; padding: 8px 14px; }
-        .qc-alarm-sub { font: 800 20px/1.2 system-ui, sans-serif; margin: -4px 0 12px; }
-        #qc-help-counter { margin: 4px 0 6px; padding: 6px 10px; border-radius: 10px; background: #fde7e7; color: #7a1010;
-          border: 2px solid #e57373; font: 800 13px system-ui, sans-serif; display: inline-block; }
-        .qc-instructions { background: #f3f0ff; border: 2px solid #c8bdf2; border-radius: 12px; padding: 12px 16px; margin: 10px 0; }
-        .qc-instructions p { margin: 6px 0; }
-        #qc-card { position: fixed; left: 50%; top: 15%; transform: translateX(-50%); z-index: 9200; background: #2A2547; color: #fff;
-          padding: 18px 26px; border-radius: 16px; font: 700 21px/1.35 system-ui, sans-serif; max-width: min(88vw, 560px);
-          text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.45); border: 3px solid rgba(255,255,255,.25); pointer-events: none; }
-        #qc-hint { position: fixed; left: 50%; top: 7%; transform: translateX(-50%); z-index: 9300; background: #fff3cd; color: #5d4200;
-          border: 2px solid #ffb300; padding: 9px 16px; border-radius: 12px; font: 800 16px system-ui, sans-serif; pointer-events: none;
-          box-shadow: 0 4px 14px rgba(0,0,0,.2); }
+        @keyframes qc-flash { 0% { background: rgba(215,0,0,.45); } 100% { background: rgba(120,0,0,.25); } }
+        .qc-alarm-box { pointer-events: auto; background: #b71c1c; color: #fff; border: 6px solid #fff; border-radius: 18px;
+          padding: 18px 28px; text-align: center; max-width: min(90vw, 680px); box-shadow: 0 0 60px rgba(255,0,0,.85); }
+        .qc-alarm-head { font: 900 24px/1 system-ui, sans-serif; letter-spacing: .2em; }
+        .qc-alarm-box h2 { font: 900 44px/1.1 system-ui, sans-serif; margin: 10px 0 12px; letter-spacing: .03em; }
+        .qc-alarm-sub { font: 800 26px/1.25 system-ui, sans-serif; margin: -2px 0 14px; }
+        .qc-alarm-box .qc-replies button { font-size: 22px; }
+        #qc-help-counter { margin: 4px 0 8px; padding: 6px 10px; border-radius: 10px; background: #fdecec; color: #7a1010;
+          border: 2px solid #d9a3a3; font: 800 18px system-ui, sans-serif; display: block; }
+        #qc-card { position: fixed; left: var(--qc-house-cx); top: 45%; transform: translate(-50%, -50%); z-index: 9200; background: #2A2547; color: #fff;
+          padding: 22px 30px; border-radius: 18px; font: 700 28px/1.35 system-ui, sans-serif; max-width: min(60vw, 640px);
+          text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,.45); border: 3px solid rgba(255,255,255,.35); pointer-events: none; }
+        #qc-hint { position: fixed; left: var(--qc-house-cx); top: 9%; transform: translateX(-50%); z-index: 9300; background: #fff3cd; color: #4a3500;
+          border: 2px solid #b07800; padding: 10px 18px; border-radius: 12px; font: 800 22px system-ui, sans-serif; pointer-events: none;
+          box-shadow: 0 4px 14px rgba(0,0,0,.2); max-width: 60vw; text-align: center; }
+        #qc-dim { position: fixed; inset: 0; z-index: 8500; background: rgba(20,18,40,.35); pointer-events: none; opacity: 0; transition: opacity 1.2s; }
+        body.qc-collapsed-dim #qc-dim { opacity: 1; }
+        #qc-download-logs { position: fixed; left: 12px; bottom: 76px; z-index: 10050; border: 2px solid #2A2547; background: #fff; color: #1d1a33;
+          border-radius: 10px; padding: 6px 12px; font: 800 16px system-ui, sans-serif; cursor: pointer; opacity: .9; }
+        body:not(.qc-playing) #qc-download-logs { bottom: 12px; }
 
         /* ---------- Full-screen study screens ---------- */
-        #qc-screen { position: fixed; inset: 0; z-index: 10000; background: rgba(20,18,40,.9); display: flex; align-items: flex-start;
+        #qc-screen { position: fixed; inset: 0; z-index: 10000; background: rgba(20,18,40,.92); display: flex; align-items: flex-start;
           justify-content: center; overflow: auto; padding: 28px 12px; }
-        .qc-panel { background: #fff; color: #1d1a33; border-radius: 18px; padding: 22px 26px; max-width: 880px; width: 100%;
-          font: 15px/1.45 system-ui, sans-serif; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
-        .qc-panel h2 { margin: 0 0 8px; font-size: 25px; } .qc-panel h3 { margin: 18px 0 4px; font-size: 17px; border-bottom: 2px solid #eee; padding-bottom: 4px; }
-        .qc-small { font-size: 13px; opacity: .75; }
-        .qc-q { margin: 12px 0; } .qc-q-text { font-weight: 700; margin-bottom: 6px; }
-        .qc-opts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-        .qc-opts button { min-width: 44px; min-height: 40px; border: 2px solid #2A2547; background: #fff; color: #2A2547; border-radius: 10px;
-          font: 700 15px system-ui, sans-serif; cursor: pointer; padding: 4px 12px; }
+        .qc-panel { background: #fff; color: #1d1a33; border-radius: 18px; padding: 24px 28px; max-width: 920px; width: 100%;
+          font: 18px/1.45 system-ui, sans-serif; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+        .qc-panel h2 { margin: 0 0 8px; font-size: 30px; } .qc-panel h3 { margin: 18px 0 6px; font-size: 22px; border-bottom: 2px solid #eee; padding-bottom: 4px; }
+        .qc-panel h4 { margin: 14px 0 6px; font-size: 20px; }
+        .qc-note, .qc-small { font-size: 18px; color: #4a4560; }
+        .qc-q { margin: 14px 0; } .qc-q-text { font-weight: 700; margin-bottom: 6px; }
+        .qc-opts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+        .qc-opts button { min-width: 48px; min-height: 48px; border: 2px solid #2A2547; background: #fff; color: #1d1a33; border-radius: 10px;
+          font: 700 18px system-ui, sans-serif; cursor: pointer; padding: 4px 14px; }
         .qc-opts button.sel { background: #2A2547; color: #fff; }
-        .qc-scale-label { font-size: 12px; opacity: .7; margin: 0 4px; }
-        .qc-btn { margin-top: 18px; background: #2e7d32; color: #fff; border: none; border-radius: 12px; padding: 12px 24px;
-          font: 800 17px system-ui, sans-serif; cursor: pointer; }
-        .qc-btn:disabled { background: #a5a5a5; cursor: not-allowed; }
-        .qc-consent { display: block; margin: 10px 0; font-weight: 600; }
-        .qc-keys { display: grid; gap: 8px; margin: 12px 0; }
-        .qc-key-row { display: flex; gap: 12px; align-items: center; }
-        .qc-kbd { display: inline-block; min-width: 150px; padding: 5px 10px; border: 2px solid #2A2547; border-radius: 8px;
-          font: 800 14px ui-monospace, monospace; text-align: center; background: #f4f2ff; transition: background .2s; }
-        .qc-kbd.hit { background: #2e7d32; color: #fff; border-color: #2e7d32; }
+        .qc-scale-label { font-size: 18px; color: #4a4560; margin: 0 4px; }
+        .qc-btn { margin-top: 20px; background: #1b6b3a; color: #fff; border: none; border-radius: 12px; padding: 12px 26px; min-height: 48px;
+          font: 800 20px system-ui, sans-serif; cursor: pointer; }
+        .qc-btn:disabled { background: #8c8c8c; cursor: not-allowed; }
+        .qc-btn-secondary { background: #2A2547; }
+        .qc-content-note { background: #fff4e5; border: 2px solid #b06a00; border-radius: 12px; padding: 12px 16px; margin: 12px 0; }
+        .qc-consent { display: flex; gap: 10px; align-items: center; margin: 10px 0; font-weight: 700; }
+        .qc-consent input { width: 26px; height: 26px; }
+        .qc-instructions { background: #f3f0ff; border: 2px solid #c8bdf2; border-radius: 12px; padding: 14px 18px; margin: 10px 0; font-size: 20px; }
+        .qc-keys-pic { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: flex-end; justify-content: center; margin: 16px 0 4px;
+          padding: 16px; border-radius: 14px; background: #f4f2fb; }
+        .qc-key-group { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+        .qc-key-caps { display: flex; gap: 4px; }
+        .qc-key-caption { font-weight: 700; font-size: 18px; }
+        .qc-arrows { display: grid; grid-template-columns: repeat(3, 44px); gap: 4px; }
+        .qc-cap, .controls-strip kbd { display: inline-grid; place-items: center; min-width: 44px; height: 44px; padding: 0 8px; border-radius: 8px;
+          border: 2px solid #2A2547; border-bottom-width: 5px; background: #fff; color: #1d1a33; font: 900 20px ui-monospace, monospace; }
+        .qc-cap.wide { min-width: 150px; } .qc-cap.pendant { background: #ffdddd; }
+        .qc-cap-gap { width: 44px; height: 44px; }
         .qc-dev-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; }
-        .qc-dev-name { min-width: 230px; font-weight: 700; }
-        .qc-toggle { border: 2px solid #2A2547; border-radius: 10px; padding: 6px 11px; background: #fff; color: #2A2547; cursor: pointer;
-          font: 700 14px system-ui, sans-serif; }
-        .qc-toggle.on { background: #2e7d32; color: #fff; border-color: #2e7d32; }
-        .qc-toggle:disabled { opacity: .55; cursor: default; background: #e7e7e7; color: #555; border-color: #bbb; }
-        .qc-meter { height: 24px; background: #eee; border-radius: 12px; overflow: hidden; border: 2px solid #2A2547; margin-top: 6px; }
+        .qc-toggle { border: 2px solid #2A2547; border-radius: 10px; padding: 6px 10px; min-height: 44px; background: #fff; color: #1d1a33; cursor: pointer;
+          font: 700 18px system-ui, sans-serif; display: inline-flex; gap: 8px; align-items: center; }
+        .qc-toggle .qc-pts { font-size: 16px; font-weight: 800; color: #4a4560; }
+        .qc-toggle.on { background: #1b6b3a; color: #fff; border-color: #1b6b3a; } .qc-toggle.on .qc-pts { color: #e5ffe9; }
+        .qc-toggle:disabled { cursor: default; background: #e7e7e7; color: #3b3b3b; border-color: #9a9a9a; } .qc-toggle:disabled .qc-pts { color: #3b3b3b; }
+        .qc-meter { height: 26px; background: #eee; border-radius: 12px; overflow: hidden; border: 2px solid #2A2547; margin-top: 6px; }
         .qc-meter-fill { height: 100%; width: 0; background: linear-gradient(90deg, #8fe3ad, #ffc35c, #ff7b6b); transition: width .3s; }
-        .qc-meter-text { font: 800 18px system-ui, sans-serif; }
-        .qc-sticky { position: sticky; top: -22px; background: #fff; padding: 8px 0 10px; z-index: 1; border-bottom: 2px solid #eee; }
+        .qc-meter-text { font: 800 22px system-ui, sans-serif; }
+        .qc-meter-note { margin: 6px 0 0; font-weight: 700; }
+        .qc-sticky { position: sticky; top: -24px; background: #fff; padding: 8px 0 10px; z-index: 1; border-bottom: 2px solid #eee; }
+        .qc-style-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .qc-style-card { border: 3px solid #cfcbe0; border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+        .qc-style-card.sel { border-color: #1b6b3a; box-shadow: 0 0 0 3px rgba(27,107,58,.25); }
+        .qc-style-pick { text-align: left; background: none; border: none; padding: 4px; cursor: pointer; display: grid;
+          grid-template-columns: 30px 1fr; gap: 2px 8px; font: 18px/1.35 system-ui, sans-serif; color: #1d1a33; }
+        .qc-style-pick strong { font-size: 20px; }
+        .qc-style-radio { grid-row: span 2; width: 24px; height: 24px; border-radius: 50%; border: 3px solid #2A2547; margin-top: 2px; }
+        .qc-style-card.sel .qc-style-radio { background: radial-gradient(circle, #1b6b3a 0 45%, #fff 50%); }
+        .qc-style-text { grid-column: 2; }
+        .qc-try { align-self: flex-start; border: 2px solid #2A2547; background: #fff; color: #1d1a33; border-radius: 10px; padding: 6px 12px;
+          min-height: 44px; font: 800 18px system-ui, sans-serif; cursor: pointer; }
+        .qc-preview-loud { animation: qc-flash-mock .5s steps(2) 4; }
+        @keyframes qc-flash-mock { 0% { filter: brightness(1.3); } 100% { filter: brightness(.8); } }
+        .qc-preview-gentle { box-shadow: 0 0 0 6px rgba(124,196,255,.8), 0 0 30px 10px rgba(255,195,92,.6) !important; transition: box-shadow .4s; }
+        .qc-plan { display: grid; grid-template-columns: 1.1fr 1fr 1.1fr; grid-template-rows: auto auto auto auto; gap: 6px; margin: 10px 0;
+          background: #d9d2c4; padding: 6px; border-radius: 12px; }
+        .qc-plan-room { background: #fffaf1; border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+        .qc-plan-name { font-weight: 900; font-size: 18px; }
+        .qc-plan-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+        .qc-plan-note { font-size: 16px; color: #4a4560; align-self: center; }
+        .r-bath { grid-column: 1; grid-row: 1; background: #e6f3f8; } .r-kit { grid-column: 2 / 4; grid-row: 1; background: #fbf0df; }
+        .r-hall { grid-column: 1 / 3; grid-row: 2; background: #f1ebdf; } .r-liv { grid-column: 1; grid-row: 3; background: #f8e7d6; }
+        .r-bed { grid-column: 2 / 4; grid-row: 2 / 4; background: #eee8f8; }
+        .qc-plan-balcony { grid-column: 1; grid-row: 4; background: repeating-linear-gradient(45deg,#cfe0bf 0 8px,#c3d6b1 8px 16px); border-radius: 8px;
+          padding: 6px 8px; font-size: 16px; color: #2f4a1f; font-weight: 700; }
+        .qc-whole { display: flex; flex-wrap: wrap; gap: 8px; }
         .qc-homes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
         .qc-home { border: 2px solid #ddd; border-radius: 12px; padding: 10px; text-align: center; }
-        .qc-home-title { font-weight: 800; margin-bottom: 8px; }
-        .qc-mock { min-height: 96px; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center;
-          gap: 6px; padding: 8px; font-weight: 700; }
-        .qc-mock.alarm { background: #d50000; color: #fff; border: 4px solid #fff; box-shadow: 0 0 0 2px #d50000; }
-        .qc-mock.alarm b { font-size: 18px; }
-        .qc-mock.calm { background: #f2f8ff; border-left: 8px solid #7cc4ff; }
-        .qc-mock.calm.sev-MEDIUM { border-left-color: #ffb020; } .qc-mock.calm.sev-HIGH { border-left-color: #ff5a4a; }
-        .qc-mock .qc-tag { background: #cfe8ff; }
+        .qc-home-title { font-weight: 800; margin-bottom: 8px; font-size: 20px; }
+        .qc-mock { min-height: 110px; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+          gap: 6px; padding: 10px; font-weight: 700; font-size: 18px; }
+        .qc-mock.alarm { background: #b71c1c; color: #fff; border: 4px solid #fff; box-shadow: 0 0 0 2px #b71c1c; }
+        .qc-mock.alarm b { font-size: 22px; }
+        .qc-mock-head { font-weight: 900; letter-spacing: .15em; }
+        .qc-mock-keys { font-size: 16px; font-weight: 700; }
+        .qc-mock.calm { background: #f2f8ff; border-left: 8px solid #3d8fd6; color: #1d1a33; }
+        .qc-mock.calm.sev-MEDIUM { border-left-color: #d28b00; } .qc-mock.calm.sev-HIGH { border-left-color: #c62828; }
+        .qc-mock .qc-tag { background: #cfe8ff; font-size: 16px; }
         .qc-mock.calm.sev-MEDIUM .qc-tag { background: #ffe0a3; } .qc-mock.calm.sev-HIGH .qc-tag { background: #ffc2bb; }
-        #qc-order-wrap { display: flex; gap: 8px; align-items: center; margin: 8px 0; font-weight: 600; flex-wrap: wrap; }
-        #qc-order-wrap select { padding: 6px 8px; border-radius: 8px; border: 2px solid #2A2547; font: 600 14px system-ui, sans-serif; }
+        /* Death: the screen fades to grey, then "This day has ended." (calm, respectful) */
+        #qc-screen.qc-death { display: flex; align-items: center; justify-content: center; background: #6b6b6b; animation: qc-grey 2s ease-out; }
+        @keyframes qc-grey { 0% { background: rgba(107,107,107,0); } 100% { background: rgba(107,107,107,1); } }
+        .qc-death-text { color: #fff; font: 700 30px/1.4 system-ui, sans-serif; text-align: center; max-width: 640px; padding: 20px; }
       `;
       document.head.appendChild(style);
     }
@@ -2636,6 +2787,7 @@
       'dizzy-floor': assets.grandmaDizzyFloor,
       phone: assets.grandmaPhone,
       'sitting-hurt': assets.grandmaSittingHurt || assets.grandmaDizzyFloor,
+      collapsed: assets.grandmaCollapsed || assets.grandmaFallen,
     };
 
     const poseNodes = {};
@@ -2858,7 +3010,12 @@
       doorLocked: false,
       oven: { on: false, autoOffAtS: null, task: null },
       bedEnteredMs: null, // dayElapsedMs when she last got into bed (night skip)
-      i7: { built: true, done: false, fired: false }, // night incident I7 (built in v5)
+      i7: { built: true, done: false, fired: false }, // night incident I7
+      alertStyle: 'gentle', // 'gentle' | 'loud' (A = loud, B = gentle, C = her choice)
+      needsHelp: null, // { inc, speed } during the needs-help state
+      collapsed: false, // I5-H after the collapse: every key is disabled
+      dead: false,
+      endDayPending: null, // { reason, atMs }
     };
 
     // Hooks for the incident engine (all optional)
@@ -2965,7 +3122,8 @@
       const li = document.createElement('li');
       li.className = 'panel-item';
       li.textContent = text;
-      entry.list.appendChild(li);
+      if (section === 'alerts') entry.list.prepend(li); // newest at the top
+      else entry.list.appendChild(li);
       refreshPanelCount(section);
       return li;
     }
@@ -2998,13 +3156,14 @@
 
     // ======================================================================
     // TASKS (rebuilt every day, ticked with .done — never removed)
+    // A task cannot be done before its window opens; after that it can be done at any time.
     // A task starts at the first interaction with its object, not when its window opens.
     // Only one task is in progress (state.activeTask). One-press tasks start and finish at once.
     // ======================================================================
 
     const TASK_BY_ID = Object.fromEntries(TASKS.map((t) => [t.id, t]));
-    const TASKS_IN_ORDER = TASKS.slice(); // the required order (not sorted by time)
-    let taskStates = {}; // id -> { li, check, rec }
+    const TASKS_IN_ORDER = TASKS.slice(); // the order of the list (1–12)
+    let taskStates = {}; // id -> { li, check, late, rec }
 
     const nowS = () => state.dayElapsedMs / 1000;
     const round2 = (v) => Number(v.toFixed(2));
@@ -3015,9 +3174,10 @@
       taskStates = {};
       if (entry && entry.list) entry.list.replaceChildren();
       for (const t of TASKS_IN_ORDER) {
-        const rec = { planned_s: t.planned_s, start_s: null, starts: 0, done_s: null, delay_s: null, late: false };
+        const rec = { planned_s: t.planned_s, open_s: t.open_s, start_s: null, starts: 0, done_s: null, delay_s: null, late: false };
         let li = null;
         let check = null;
+        let lateMark = null;
         if (entry && entry.list) {
           li = document.createElement('li');
           li.className = 'panel-item task-item';
@@ -3031,45 +3191,46 @@
           const label = document.createElement('span');
           label.className = 'task-label';
           label.textContent = t.label;
-          li.append(check, time, label);
+          lateMark = document.createElement('span');
+          lateMark.className = 'task-late';
+          lateMark.textContent = 'late';
+          li.append(check, time, label, lateMark);
           entry.list.appendChild(li);
         }
-        taskStates[t.id] = { li, check, rec };
+        taskStates[t.id] = { li, check, lateMark, rec };
         if (day) day.tasks[t.id] = rec;
       }
-      refreshPanelCount('tasks');
+      if (panelLists.tasks.count) panelLists.tasks.count.textContent = String(TASKS.length); // header badge "12"
       refreshNextTask();
     }
 
-    // ---- Strict order: only the next open task can be done ----
+    const taskWindowOpen = (id) => nowS() >= TASK_BY_ID[id].open_s;
+
+    // NEXT TASK = the open task with the earliest planned time (ties: list order)
     function nextTaskId() {
-      for (const t of TASKS_IN_ORDER) if (!isTaskDone(t.id)) return t.id;
-      return null;
+      let best = null;
+      for (const t of TASKS_IN_ORDER) {
+        if (isTaskDone(t.id)) continue;
+        if (!best || t.planned_s < best.planned_s) best = t;
+      }
+      return best ? best.id : null;
     }
 
-    // The house is currently asking for this task (I2 pill reminder / I6 door reminder):
-    // then it may be done even if earlier tasks are still open.
-    function taskRequestedByHouse(id) {
-      const i2 = dayIncidents.I2;
-      if (i2 && i2.taskId === id && !i2.ended) return true;
-      const i6 = dayIncidents.I6;
-      if (i6 && id === 'lock_door' && !i6.ended) return true;
-      return false;
-    }
-
-    function canStartTask(id) {
-      if (isTaskDone(id)) return false;
-      return nextTaskId() === id || taskRequestedByHouse(id);
-    }
-
-    // 'ok' | 'done' | 'blocked' (blocked shows which task comes first)
+    // 'ok' | 'done' | 'blocked'. Too early → "Not yet – [task] is at [time]."; eating needs the cooking first.
     function taskGate(id) {
       if (isTaskDone(id)) return 'done';
-      if (canStartTask(id)) return 'ok';
-      const next = nextTaskId();
-      showHint(next ? `Not yet — do this first: ${TASK_BY_ID[next].label}` : 'All tasks are done.');
-      logEvent('blocked_task', `task=${id};next=${next || ''}`);
-      return 'blocked';
+      const t = TASK_BY_ID[id];
+      if (!taskWindowOpen(id)) {
+        showHint(`Not yet – ${t.label} is at ${gameClock(t.open_s)}.`);
+        logEvent('blocked_task', `task=${id};reason=too_early`);
+        return 'blocked';
+      }
+      if (t.after && !isTaskDone(t.after)) {
+        showHint(`First: ${TASK_BY_ID[t.after].label}.`);
+        logEvent('blocked_task', `task=${id};reason=needs_${t.after}`);
+        return 'blocked';
+      }
+      return 'ok';
     }
 
     let nextTaskBox = null;
@@ -3078,9 +3239,9 @@
       for (const [id, ts] of Object.entries(taskStates)) {
         if (!ts.li) continue;
         const done = ts.rec.done_s !== null;
-        ts.li.classList.toggle('next', !done && id === next);
-        ts.li.classList.toggle('locked', !done && id !== next);
-        if (ts.check && !done) ts.check.textContent = id === next ? '▶' : '○';
+        const current = !done && (state.activeTask ? id === state.activeTask : id === next);
+        ts.li.classList.toggle('next', current);
+        if (ts.check && !done) ts.check.textContent = current ? '▶' : '○';
       }
       const list = panelLists.tasks && panelLists.tasks.list;
       if (!nextTaskBox && list && list.parentNode) {
@@ -3091,10 +3252,19 @@
       if (nextTaskBox) {
         const small = document.createElement('small');
         small.textContent = next ? 'Next task' : 'All tasks done';
-        nextTaskBox.replaceChildren(
-          small,
-          document.createTextNode(next ? `${TASK_BY_ID[next].label} · ${gameClock(TASK_BY_ID[next].planned_s)}` : 'Well done — time to rest')
-        );
+        const line = document.createElement('span');
+        line.className = 'qc-next-line';
+        if (next) {
+          const name = document.createElement('span');
+          name.textContent = TASK_BY_ID[next].label;
+          const time = document.createElement('span');
+          time.className = 'qc-next-time';
+          time.textContent = gameClock(TASK_BY_ID[next].planned_s);
+          line.append(name, time);
+        } else {
+          line.textContent = 'Time to rest';
+        }
+        nextTaskBox.replaceChildren(small, line);
       }
     }
 
@@ -3113,20 +3283,28 @@
       const ts = taskStates[id];
       if (!ts || ts.rec.done_s !== null) return false;
       if (state.activeTask === id) return true;
-      if (state.activeTask) {
-        const prev = state.activeTask;
-        logEvent('task_stop', `task=${prev};started=${id}`, { task: prev });
-        setTaskClass(prev, 'in-progress', false);
-      }
+      if (state.activeTask) cancelActiveTask(`started=${id}`);
       state.activeTask = id;
       ts.rec.start_s = round2(nowS());
       ts.rec.starts += 1;
       setTaskClass(id, 'in-progress', true);
       logEvent('task_start', `task=${id}${via ? `;via=${via}` : ''}`, { task: id });
+      refreshNextTask();
       return true;
     }
 
-    function completeTask(id) {
+    // A task in progress that is not finished (she walked away, or a lock / incident stopped it).
+    // It stays unticked and must be started again.
+    function cancelActiveTask(reason) {
+      const id = state.activeTask;
+      if (!id) return;
+      state.activeTask = null;
+      setTaskClass(id, 'in-progress', false);
+      logEvent('task_cancel', `task=${id};${reason}`, { task: id });
+      refreshNextTask();
+    }
+
+    function completeTask(id, by = '') {
       const ts = taskStates[id];
       if (!ts || ts.rec.done_s !== null) return false;
       const t = nowS();
@@ -3134,31 +3312,30 @@
       rec.done_s = round2(t);
       rec.delay_s = round2(t - rec.planned_s);
       rec.late = t - rec.planned_s > TASK_LATE_AFTER_S;
-      logEvent('task_done', `task=${id}${rec.late ? `;late_by_s=${Math.round(rec.delay_s)}` : ''}`, {
+      if (state.activeTask === id) state.activeTask = null;
+      logEvent('task_done', `task=${id}${by ? `;by=${by}` : ''}${rec.late ? `;late_by_s=${Math.round(rec.delay_s)}` : ''}`, {
         task: id,
         late: rec.late,
         delay_s: rec.delay_s,
       });
-      if (state.activeTask === id) state.activeTask = null;
       if (ts.li) {
         ts.li.classList.remove('in-progress', 'overdue');
         ts.li.classList.add('done');
         ts.li.classList.toggle('late', rec.late);
         if (ts.check) ts.check.textContent = '✓';
       }
-      refreshPanelCount('tasks');
       refreshNextTask();
+      broadcastCarer({ type: 'tasks', done: Object.values(taskStates).filter((x) => x.rec.done_s !== null).length });
       return true;
     }
 
-    // Pills, toilet, door, get up, go to bed: task_start and task_done at the same moment
+    // Pills, toilet, door, get up, go to bed, cooking: task_start and task_done at the same moment
     function doOneShotTask(id, via) {
       if (startTask(id, via)) completeTask(id);
     }
 
-    // For the incident engine: a cue interrupts the task in progress.
-    // cueTaskId = the task the cue is about (I2 pills reminder → 'morning_pills', I6 door → 'lock_door');
-    // a reminder never counts as interrupting its own task.
+    // For the incident engine: a cue while a task is in progress counts as an interruption.
+    // cueTaskId = the task the cue is about (a reminder never counts as interrupting its own task).
     function interruptActiveTask(source, cueTaskId = null) {
       if (!state.activeTask) return false;
       if (cueTaskId && cueTaskId === state.activeTask) return false;
@@ -3171,7 +3348,7 @@
       return true;
     }
 
-    // Red-ish "overdue" marker for open tasks more than 20 s past their planned time
+    // "late" mark: open tasks more than 15 s past their planned time, and tasks ticked late
     function updateOverdueTasks() {
       const t = nowS();
       for (const [id, ts] of Object.entries(taskStates)) {
@@ -3181,9 +3358,8 @@
       }
     }
 
-
     // ======================================================================
-    // SESSION LOGGING (player login, per-day stats, event log → localStorage)
+    // SESSION LOGGING (participant, per-day stats, event log → localStorage)
     // ======================================================================
 
     let session = null;
@@ -3193,18 +3369,14 @@
     function newDayStats(dayNumber) {
       return {
         day: dayNumber,
-        sleepMs: 0,
-        nightSleepMs: 0,
-        sleepByMs: { sofa: 0, bed: 0 },
-        sleeps: 0,
         distanceTiles: 0,
         roomMs: {},
-        tasks: {}, // id -> { planned_s, start_s, starts, done_s, delay_s, late }
+        tasks: {}, // id -> { planned_s, open_s, start_s, starts, done_s, delay_s, late }
         interruptions: 0,
         pendantPresses: 0,
         replies: { fine: 0, carer: 0, emergency: 0 },
         day_length_s: null,
-        end_reason: null, // 'timeout' | 'night_skipped'
+        end_reason: null, // 'bed' | 'timeout' | 'death'
         alertMs: 0, // any prompt, alarm or reminder on screen
         alarmsTotal: 0, // all alarms, prompts and reminders shown
         followups: 0, // follow-up prompts shown because the problem was still seen
@@ -3218,7 +3390,8 @@
     }
 
     // File 1 row. timestamp_s = seconds into the current day (0.1 s), t = ms since the session started.
-    // extra.incident fills the incident column; other extra keys are kept in the JSON only.
+    // extra.incident fills the incident column; other extra keys are kept in the JSON backup only.
+    let clockOverride = null; // '07:00' once the night is skipped (day ended in bed)
     function logEvent(type, detail, extra = null) {
       if (!session) return;
       const ev = {
@@ -3227,20 +3400,15 @@
         condition: state.condition,
         variant: state.dayIndex + 1,
         timestamp_s: round1(state.dayElapsedMs / 1000),
-        game_clock: gameClock(state.dayElapsedMs / 1000),
+        game_clock: clockOverride || gameClock(state.dayElapsedMs / 1000),
         wall_clock: wallClock(),
         event_type: type,
         incident: '',
         detail: detail == null ? '' : String(detail),
         room: ROOM_SLUG[currentRoomName()] || '',
         active_task: state.activeTask || '',
-        // kept for the in-game log / JSON
+        // kept for the JSON backup
         t: Math.round(session.elapsedMs),
-        clock: gameClock(state.dayElapsedMs / 1000),
-        sky: SKY_PHASES[state.skyIndex].id,
-        type,
-        x: Number(state.x.toFixed(2)),
-        y: Number(state.y.toFixed(2)),
       };
       if (extra) Object.assign(ev, extra);
       session.events.push(ev);
@@ -3264,47 +3432,31 @@
         ratings: [], // File 3
         daySummaries: [], // File 4
         daySamples: [], // first alert of each day (final comparison screen)
+        alertStyles: {}, // day -> 'gentle' | 'loud' (C day only)
         startedAt: new Date().toISOString(),
+        startedPerf: performance.now(),
         endedAt: null,
         completed: false,
-        config: {
-          totalDays: TOTAL_DAYS,
-          phaseSeconds: {
-            day: PHASE_DURATIONS_MS.day / 1000,
-            sunset: PHASE_DURATIONS_MS.sunset / 1000,
-            night: PHASE_DURATIONS_MS.night / 1000,
-          },
-          dayLengthSeconds: DAY_LENGTH_MS / 1000,
-          tasks: TASKS.map((t) => ({ id: t.id, planned_s: t.planned_s })),
-        },
+        uploadStatus: 'waiting', // 'waiting' until the upload is confirmed, then 'sent'
+        config: CFG,
         elapsedMs: 0,
         days: [newDayStats(1)],
         events: [],
       };
       state.currentRoom = currentRoomName();
-      logEvent('session-start', `participant=${player};order=${order}`);
+      logEvent('session_start', `participant=${player};order=${order}`);
       persistSession();
+      refreshDownloadLogsBtn();
     }
 
     function trackSessionFrame(dtMs) {
       const day = currentDayStats();
       if (!day) return;
       session.elapsedMs += dtMs;
-
-      if (state.sleepingTarget) {
-        day.sleepMs += dtMs;
-        day.sleepByMs[state.sleepingTarget] += dtMs;
-        if (SKY_PHASES[state.skyIndex].id === 'night') day.nightSleepMs += dtMs;
-      }
-
       if (alertOnScreen()) day.alertMs += dtMs;
-
       const room = currentRoomName();
       day.roomMs[room] = (day.roomMs[room] || 0) + dtMs;
-      if (room !== state.currentRoom) {
-        state.currentRoom = room;
-        logEvent('enter-room', `Entered the ${room}`);
-      }
+      state.currentRoom = room;
 
       autosaveTimerMs += dtMs;
       if (autosaveTimerMs >= AUTOSAVE_INTERVAL_MS) {
@@ -3316,6 +3468,7 @@
     window.addEventListener('beforeunload', () => {
       if (session && !session.completed) persistSession();
     });
+
 
     function renderCharacterPosition() {
       const spot = getDrawSpot();
@@ -3433,6 +3586,8 @@
       const lockMs = Math.min(requested, MAX_LOCK_MS);
 
       const previous = state.heldPose;
+      if (previous && previous.task && state.activeTask === previous.task) cancelActiveTask('interrupted');
+      if (previous && previous.name === 'sitting-sofa' && poseName !== 'sitting-sofa') sofaLeft();
       state.vx = 0;
       state.vy = 0;
       state.heldPose = {
@@ -3443,11 +3598,10 @@
         prePos: previous ? previous.prePos : { x: state.x, y: state.y },
         unlockLogged: lockMs === 0,
         reason: opts.reason || '',
+        task: opts.task || null, // task in progress during this pose (cancelled if the pose ends early)
         onUnlock: typeof opts.onUnlock === 'function' ? opts.onUnlock : null, // runs once when the lock ends
       };
       setPose(poseName);
-      logEvent('pose', `${poseName}${spot ? ` at ${spot}` : ''}${opts.reason ? ` (${opts.reason})` : ''}`);
-      if (lockMs > 0) logEvent('lock', `Movement locked for ${(lockMs / 1000).toFixed(1)} s`);
       refreshCharacter();
       updatePromptUI();
       return true;
@@ -3456,8 +3610,10 @@
     function releasePose() {
       const held = state.heldPose;
       if (!held) return;
-      if (!held.unlockLogged) logEvent('unlock', 'Movement unlocked');
       state.heldPose = null;
+      // Walking away from (or being pulled out of) an unfinished task cancels it
+      if (held.task && state.activeTask === held.task) cancelActiveTask('walked_away');
+      if (held.name === 'sitting-sofa') sofaLeft();
 
       if (held.spot) {
         const s = POSE_SPOTS[held.spot];
@@ -3473,7 +3629,6 @@
       state.vx = 0;
       state.vy = 0;
       setPose('standing');
-      logEvent('pose', `${held.name} released`);
       state.activeZone = detectInteractionZone(state.x, state.y);
       state.nearInteraction = interactionAt(state.x, state.y);
       refreshCharacter();
@@ -3481,30 +3636,10 @@
     }
 
     // ======================================================================
-    // BED (Space · Sleep / Wake) — the sofa is E · Rest, see interact()
+    // BED (Space · Get up / Go to bed) — every other object is E, see interact()
     // ======================================================================
 
     const interactiveFootprints = COLLISION.footprints.filter((f) => f.interactive);
-
-    // Compact "Space · Sleep" popup (inline !important so it overrides the stylesheet)
-    const compactPromptStyles = {
-      'font-size': '10px',
-      'line-height': '1.2',
-      padding: '2px 7px',
-      'border-radius': '7px',
-      'border-width': '1px',
-      'min-width': '0',
-      'min-height': '0',
-      width: 'auto',
-      height: 'auto',
-      'letter-spacing': '0.02em',
-      'font-weight': '700',
-      'white-space': 'nowrap',
-      'box-shadow': '0 1px 4px rgba(0, 0, 0, 0.25)',
-    };
-    for (const [prop, val] of Object.entries(compactPromptStyles)) {
-      floatingPrompt.style.setProperty(prop, val, 'important');
-    }
 
     // The bed can only be used from its two sides or the front (foot end) — inside the bedroom,
     // never from behind the headboard (the kitchen side of the wall).
@@ -3528,16 +3663,20 @@
     function interactionLabel(p) {
       switch (p.id) {
         case 'oven':
-          return state.oven.on ? 'Turn the oven off' : 'Cook in the oven';
+          return state.oven.on ? 'Turn the oven off' : 'Oven';
         case 'front-door':
           if (overlayApi.isVisible('parcel')) return 'Take the parcel';
           return state.doorLocked ? 'Door is locked' : 'Lock the door';
+        case 'toilet':
+          return 'Toilet';
+        case 'sink':
+          return 'Wash up';
         default:
           return p.label;
       }
     }
 
-    // "E · Sleep / Wake" at the bed (Space works too), "E · <label>" at every other interaction point.
+    // Interaction hint bubble above the nearest interactive object in range ("E · Oven", "Space · Get up").
     // Only touches the DOM when the prompt actually changes.
     let lastPromptKey = null;
 
@@ -3547,10 +3686,11 @@
       let lift = 0;
       let bedPrompt = false;
 
-      if (state.phase === 'playing' && !state.heldPose) {
-        if (state.sleepingTarget === 'bed' || (!state.sleepingTarget && state.activeZone === 'bed')) {
+      if (state.phase === 'playing' && !state.heldPose && !state.collapsed) {
+        const bedOpen = nowS() >= BEDTIME_TASK_FROM_S || (state.i7.fired && !state.i7.done);
+        if (state.sleepingTarget === 'bed' || (!state.sleepingTarget && state.activeZone === 'bed' && bedOpen)) {
           bedPrompt = true;
-          text = state.sleepingTarget ? 'E · Wake' : 'E · Sleep';
+          text = state.sleepingTarget ? 'Space · Get up' : 'Space · Go to bed';
           at = SLEEP_SPOTS.bed;
           lift = 34;
         } else if (!state.sleepingTarget && state.nearInteraction && state.nearInteraction.id !== 'bed') {
@@ -3565,7 +3705,7 @@
       lastPromptKey = key;
 
       touchActionBtn.disabled = !bedPrompt;
-      touchActionBtn.textContent = state.sleepingTarget ? 'Wake' : 'Sleep';
+      touchActionBtn.textContent = state.sleepingTarget ? 'Get up' : 'Bed';
 
       if (!text) {
         floatingPrompt.classList.add('hidden');
@@ -3585,15 +3725,9 @@
       state.vx = 0;
       state.vy = 0;
       state.sleepingTarget = target;
-      state.bedEnteredMs = target === 'bed' ? state.dayElapsedMs : null;
-      if (opts.morning) {
-        logEvent('sleep', `Day starts asleep in the ${target}`);
-      } else {
-        const day = currentDayStats();
-        if (day) day.sleeps += 1;
-        logEvent('sleep', `Got into the ${target}${opts.fromOtherSide ? ' (from the kitchen side)' : ''}`);
-      }
-      // I7: back in bed after the night toilet trip → the night can be skipped
+      state.bedEnteredMs = target === 'bed' && !opts.morning ? state.dayElapsedMs : null;
+      if (!opts.morning) logEvent('interact', `bed;in${opts.fromOtherSide ? ';from_kitchen_side' : ''}`, { object: 'bed' });
+      // I7: back in bed after the night toilet trip → the day ends
       if (!opts.morning && target === 'bed' && state.i7.fired && !state.i7.done) {
         state.i7.done = true;
         i7BackInBed();
@@ -3606,7 +3740,6 @@
     function wakeUp() {
       if (!state.sleepingTarget) return;
       const target = state.sleepingTarget;
-      logEvent('wake', `Woke up from the ${target}`);
       const freeSpot = findNearestFreeSpotOutside(target, state.preSleepPos.x, state.preSleepPos.y);
       state.x = freeSpot.x;
       state.y = freeSpot.y;
@@ -3628,67 +3761,65 @@
       return Boolean(p && p.id === 'bed' && roomAt(state.x, state.y) === 'Bedroom');
     }
 
-    // Space or E at the bed. Getting up the first time ticks "Get up"; getting in from 18:00 ticks "Go to bed"
-    // (only when it is the next task — sleeping itself is always allowed so the day can end).
+    // Space at the bed: get up (ticks "Get up" the first time; speaker "Good morning.") or go to bed
+    // (from the "Go to bed" window on; ticks "Go to bed").
     function triggerSleepOrWake(via = 'Space') {
-      if (state.phase !== 'playing') return;
+      if (state.phase !== 'playing' || state.collapsed) return;
       if (state.heldPose) {
         if (!isMovementLocked()) releasePose();
         return;
       }
-      if (state.needsHelp && !state.sleepingTarget) {
-        blockedByNeedsHelp('go_to_bed');
-        return;
-      }
       if (state.sleepingTarget) {
+        if (state.needsHelp && state.needsHelp.inc.id === 'I5-W') {
+          blockedByNeedsHelp('bed');
+          return;
+        }
         const firstGetUp = !isTaskDone('get_up');
         wakeUp();
+        logEvent('interact', 'bed;out', { object: 'bed' });
         if (firstGetUp) {
           doOneShotTask('get_up', `${via} in bed`);
-          speakerSay('Good morning');
+          speakerSay('Good morning.');
         }
-      } else if (canReachBed()) {
-        const fromOtherSide = roomAt(state.x, state.y) !== 'Bedroom';
-        startSleeping('bed', { fromOtherSide });
-        if (nowS() >= BEDTIME_TASK_FROM_S && !isTaskDone('go_to_bed')) {
-          if (canStartTask('go_to_bed')) doOneShotTask('go_to_bed', `${via} at the bed`);
-          else {
-            const next = nextTaskId();
-            showHint(`"Go to bed" not ticked — first: ${TASK_BY_ID[next].label}`);
-            logEvent('blocked_task', `task=go_to_bed;next=${next}`);
-          }
-        }
+        return;
       }
+      if (!canReachBed()) return;
+      if (state.needsHelp) {
+        blockedByNeedsHelp('bed');
+        return;
+      }
+      if (nowS() < BEDTIME_TASK_FROM_S && !(state.i7.fired && !state.i7.done)) {
+        taskGate('go_to_bed'); // "Not yet – Go to bed is at 21:20."
+        return;
+      }
+      if (state.activeTask) cancelActiveTask('went_to_bed');
+      const fromOtherSide = roomAt(state.x, state.y) !== 'Bedroom';
+      startSleeping('bed', { fromOtherSide });
+      if (!isTaskDone('go_to_bed')) doOneShotTask('go_to_bed', `${via} at the bed`);
     }
 
     // ======================================================================
-    // E · INTERACT, 1/2/3 · REPLY, P · PENDANT (all work while locked or asleep)
-    // Tasks can only be done in order (taskGate); oven off, the I7 toilet trip and
-    // sleeping are always allowed.
+    // E · INTERACT, 1/2/3 · REPLY, P · PENDANT (replies work during a lock and in bed)
     // ======================================================================
 
-    function choosePillTask() {
-      const i2 = dayIncidents.I2;
-      if (i2 && !i2.ended && !isTaskDone(i2.taskId)) return i2.taskId;
-      if (!isTaskDone('morning_pills')) return 'morning_pills';
-      if (!isTaskDone('evening_pills')) return 'evening_pills';
-      return null;
+    // The earliest open task of a pair (breakfast / dinner, morning / evening) whose window has opened
+    function pickTask(ids, extraOk = () => true) {
+      const open = ids.filter((id) => !isTaskDone(id));
+      if (!open.length) return { id: null, gate: 'done' };
+      const ready = open.find((id) => taskWindowOpen(id) && extraOk(id));
+      if (ready) return { id: ready, gate: 'ok' };
+      return { id: open[0], gate: taskGate(open.find((id) => taskWindowOpen(id)) || open[0]) };
     }
 
     function interact() {
-      if (state.phase !== 'playing') return;
+      if (state.phase !== 'playing' || state.collapsed) return;
       if (state.sleepingTarget) {
-        if (state.sleepingTarget === 'bed') {
-          logEvent('interact', 'bed', { object: 'bed' });
-          triggerSleepOrWake('E');
-        } else {
-          logEvent('interact', 'E: nothing to do while asleep');
-        }
+        if (state.sleepingTarget === 'bed') triggerSleepOrWake('E');
         return;
       }
       if (state.heldPose) {
         if (isMovementLocked()) {
-          logEvent('interact', `E: busy (${state.heldPose.name}, movement locked)`);
+          logEvent('interact', `busy;${state.heldPose.name}`);
         } else {
           releasePose(); // E after the lock = stand up
         }
@@ -3698,24 +3829,18 @@
       const p = interactionAt(state.x, state.y);
       if (!p || p.id === 'bed') {
         if (canReachBed()) {
-          logEvent('interact', 'bed', { object: 'bed' });
           triggerSleepOrWake('E');
-          if (typeof hooks.onInteract === 'function') hooks.onInteract('bed');
           updatePromptUI();
           return;
         }
-        if (!p) {
-          logEvent('interact', 'E: nothing nearby');
-          return;
-        }
+        if (!p) return;
       }
+      logEvent('interact', p.id, { object: p.id });
       if (state.needsHelp) {
-        // Needs-help state (I3 fall / I5 dizzy): she cannot do tasks until help arrives
-        logEvent('interact', p.id, { object: p.id });
+        // Needs-help state (I3 fall, I5 health events): she cannot do tasks until help arrives
         blockedByNeedsHelp(p.id);
         return;
       }
-      if (p.id !== 'oven') logEvent('interact', p.id, { object: p.id });
 
       switch (p.id) {
         case 'sink': {
@@ -3726,6 +3851,7 @@
           holdPose('standing', {
             lockMs: WASH_LOCK_MS,
             reason: 'washing up',
+            task: 'wash_up',
             onUnlock: () => {
               completeTask('wash_up');
               releasePose();
@@ -3734,73 +3860,55 @@
           break;
         }
 
-        // [v5] One press cooks: oven on + task ticks. Normal meals switch off by themselves ~5 s later.
+        // One press cooks: oven on + task ticks. Normal meals switch the oven off by themselves ~3 s later.
         case 'oven': {
           if (state.oven.on) {
-            switchOvenOff('oven_off'); // never ticks anything
+            switchOvenOff('oven_off');
             break;
           }
-          const cookTask = !isTaskDone('cook_breakfast') ? 'cook_breakfast' : !isTaskDone('cook_dinner') ? 'cook_dinner' : null;
-          if (!cookTask) {
-            logEvent('interact', 'oven: nothing left to cook', { object: 'oven' });
-            showHint('Both meals are cooked today.');
-            break;
-          }
-          if (taskGate(cookTask) !== 'ok') break;
-          switchOvenOnForCooking(cookTask);
+          const pick = pickTask(['cook_breakfast', 'cook_dinner']);
+          if (pick.gate === 'done') showHint('Both meals are cooked today.');
+          if (pick.gate !== 'ok') break;
+          switchOvenOnForCooking(pick.id);
           break;
         }
 
         case 'table': {
-          const eatTask = !isTaskDone('eat_breakfast') ? 'eat_breakfast' : !isTaskDone('eat_dinner') ? 'eat_dinner' : null;
-          if (!eatTask) {
-            showHint('You have eaten both meals today.');
-            break;
-          }
-          if (taskGate(eatTask) !== 'ok') break;
-          startTask(eatTask, 'table E');
-          holdPose('table-kitchen', { lockMs: EAT_LOCK_MS, reason: 'eating', onUnlock: () => completeTask(eatTask) });
+          const pick = pickTask(['eat_breakfast', 'eat_dinner'], (id) => isTaskDone(TASK_BY_ID[id].after));
+          if (pick.gate === 'done') showHint('You have eaten both meals today.');
+          if (pick.gate !== 'ok') break;
+          startTask(pick.id, 'table E');
+          holdPose('table-kitchen', { lockMs: EAT_LOCK_MS, reason: 'eating', task: pick.id, onUnlock: () => completeTask(pick.id) });
           break;
         }
 
         case 'sofa': {
           if (isTaskDone('rest_sofa')) {
             holdPose('sitting-sofa', { lockMs: 0, reason: 'sitting' }); // just sit, no task
+            sofaSat();
             break;
           }
           if (taskGate('rest_sofa') !== 'ok') break;
           startTask('rest_sofa', 'sofa E');
-          // Movement locked 5 s; then the task ticks. I4: no movement for 5 s → check-in (interrupts the rest).
+          // Movement locked 5 s; the task ticks when the lock ends. She stays seated until a movement key is pressed.
           holdPose('sitting-sofa', {
             lockMs: SOFA_LOCK_MS,
             reason: 'resting',
-            onUnlock: () => {
-              if (!dayIncidents.I4) startI4();
-              completeTask('rest_sofa');
-            },
+            task: 'rest_sofa',
+            onUnlock: () => completeTask('rest_sofa'),
           });
+          sofaSat();
           break;
         }
 
         case 'pill-dispenser': {
-          const pillTask = choosePillTask();
-          if (!pillTask) {
-            logEvent('pills_again', 'All pills already taken today');
-            showHint('You have taken all your pills today.');
-            break;
-          }
-          const slot = pillTask === 'morning_pills' ? 'morning' : 'evening';
-          const i2 = dayIncidents.I2;
-          const i2Open = Boolean(i2 && i2.taskId === pillTask && !i2.ended);
-          if (nowS() < PILL_CHIME_S[slot] && !i2Open) {
-            showHint(`The pill dispenser opens at ${gameClock(PILL_CHIME_S[slot])}.`);
-            logEvent('blocked_task', `task=${pillTask};dispenser_closed`);
-            break;
-          }
-          if (taskGate(pillTask) !== 'ok') break;
-          doOneShotTask(pillTask, 'dispenser E');
+          const pick = pickTask(['morning_pills', 'evening_pills']);
+          if (pick.gate === 'done') showHint('You have taken all your pills today.');
+          if (pick.gate !== 'ok') break;
+          doOneShotTask(pick.id, 'dispenser E');
           setOverlayVisible('pill-alarm', false);
-          if (i2Open) incidentAction('I2', 'pills taken');
+          const i2 = dayIncidents.I2;
+          if (i2 && i2.taskId === pick.id && !i2.ended) incidentAction('I2', 'pills taken');
           break;
         }
 
@@ -3808,14 +3916,11 @@
           const i7 = dayIncidents.I7;
           if (i7 && state.i7.fired && !state.i7.done && i7.toilet_s == null) {
             i7.toilet_s = round1(nowS());
-            if (!i7.firstResp) i7.firstResp = { kind: 'action', t: i7.toilet_s };
-            logEvent('incident_action', 'night toilet trip', { incident: 'I7' });
+            logEvent('interact', 'toilet;night_trip', { incident: 'I7', object: 'toilet' });
+            showHint('Now go back to bed.');
             break;
           }
-          if (isTaskDone('use_bathroom')) {
-            logEvent('interact', 'toilet (no task)', { object: 'toilet' });
-            break;
-          }
+          if (isTaskDone('use_bathroom')) break;
           if (taskGate('use_bathroom') !== 'ok') break;
           doOneShotTask('use_bathroom', 'toilet E');
           break;
@@ -3823,13 +3928,12 @@
 
         case 'front-door':
           if (overlayApi.isVisible('parcel')) {
-            logEvent('door', 'Taking the parcel in', { incident: 'I1' });
             holdPose('standing', {
               lockMs: PARCEL_LOCK_MS,
               reason: 'taking the parcel',
               onUnlock: () => {
                 setOverlayVisible('parcel', false);
-                logEvent('door', 'Took the parcel in', { incident: 'I1' });
+                logEvent('interact', 'parcel_taken', { incident: i1Track && i1Track.inc ? 'I1' : '' });
                 releasePose();
               },
             });
@@ -3837,12 +3941,10 @@
             if (taskGate('lock_door') !== 'ok') break;
             state.doorLocked = true;
             setOverlayVisible('door-unlocked', false);
-            logEvent('door', 'Locked the front door');
             doOneShotTask('lock_door', 'door E');
             if (dayIncidents.I6) incidentAction('I6', 'door locked');
           } else {
             showHint('The door is already locked.');
-            logEvent('door', 'Door is already locked');
           }
           break;
 
@@ -3855,17 +3957,26 @@
     }
 
     const REPLY_TEXT = { fine: "I'm fine", carer: 'Call my carer', emergency: 'Emergency' };
+    const REPLY_KEY = { fine: '1', carer: '2', emergency: '3' };
 
-    // 1 / 2 / 3 work only while a prompt or alarm is open (otherwise: stray_key).
-    // Only the first reply to a prompt counts — the prompt closes when she replies.
+    // 1 / 2 / 3 work only while a prompt, reminder or alarm that accepts replies is open (otherwise: stray_key).
+    // Only the first reply to each prompt counts; later presses on the same prompt are logged and ignored.
     function reply(kind) {
       if (state.phase !== 'playing' || !REPLY_TEXT[kind]) return;
-      const cue = openPromptCue();
-      const keyName = { fine: '1', carer: '2', emergency: '3' }[kind];
-      if (!cue) {
-        logEvent('stray_key', `key=${keyName}`);
+      if (state.collapsed) {
+        logEvent('blocked_key', `key=${REPLY_KEY[kind]}`);
         return;
       }
+      const cue = openPromptCue();
+      if (!cue) {
+        logEvent('stray_key', `key=${REPLY_KEY[kind]}`);
+        return;
+      }
+      if (cue.answered) {
+        logEvent('reply', `reply=${kind};ignored=already_answered`, { incident: cue.inc.id });
+        return;
+      }
+      cue.answered = true;
       const day = currentDayStats();
       if (day) {
         day.replies[kind] += 1;
@@ -3881,16 +3992,30 @@
       if (typeof hooks.onReply === 'function') hooks.onReply(kind);
     }
 
+    // The incident P answers when no prompt is open: the newest incident that is happening now
+    // (needs-help state, heart-attack symptoms, an incident with no cue in C, the I2 phone call).
+    function incidentForPendant() {
+      const list = Object.values(dayIncidents).filter((i) => !i.ended && (isOpen(i) || i.noCue || (state.needsHelp && state.needsHelp.inc === i)));
+      list.sort((a, b) => a.start_s - b.start_s);
+      return list.length ? list[list.length - 1] : null;
+    }
+
     // P: help pendant — works at any time, even if no device detected anything. Same result as 3.
+    // Disabled only while she is collapsed after a heart attack.
     function pressPendant() {
       if (state.phase !== 'playing') return;
+      if (state.collapsed) {
+        logEvent('blocked_key', 'key=P');
+        return;
+      }
       const day = currentDayStats();
       if (day) day.pendantPresses += 1;
       const cue = openPromptCue();
-      const inc = cue ? cue.inc : newestActiveIncident();
+      const inc = cue && !cue.answered ? cue.inc : incidentForPendant();
       const t = round1(nowS());
-      const reflex = cue ? t - cue.shownAt < REFLEX_REPLY_S : false;
-      logEvent('pendant', inc ? `pendant;reflex=${reflex ? 'yes' : 'no'}` : 'pendant;no_incident (unneeded call)', { incident: inc ? inc.id : '' });
+      const reflex = cue && !cue.answered ? t - cue.shownAt < REFLEX_REPLY_S : false;
+      if (cue && !cue.answered) cue.answered = true;
+      logEvent('pendant', inc ? `reply=pendant;reflex=${reflex ? 'yes' : 'no'}` : 'no_incident', { incident: inc ? inc.id : '' });
       if (inc) {
         if (day) day.replyCount += 1;
         noteFirstReply(inc, 'pendant', t, reflex);
@@ -3925,9 +4050,6 @@
       if (o.def.swapWith && overlayNodes[o.def.swapWith]) {
         overlayNodes[o.def.swapWith].el.style.display = visible ? 'none' : '';
       }
-      if (!silent && wasVisible !== Boolean(visible)) {
-        logEvent('overlay', `${name} ${visible ? 'shown' : 'hidden'}`);
-      }
       return true;
     }
 
@@ -3961,12 +4083,13 @@
 
     function updateRoomGlow(dtMs) {
       glowPulseMs = (glowPulseMs + dtMs) % LIGHT_CUE_PULSE_MS;
-      const targetRoom = state.lightCue ? state.lightCue.room || currentRoomName() : null;
+      // The glow fills the room she is in (or the night path rooms for I7) and fades out when the cue closes
+      const targetRooms = state.lightCue ? state.lightCue.rooms || [currentRoomName()] : [];
       const blend = 1 - Math.exp(-6 * (dtMs / 1000));
       const pulse = 0.8 + 0.2 * Math.sin((glowPulseMs / LIGHT_CUE_PULSE_MS) * Math.PI * 2);
 
       for (const [room, g] of Object.entries(roomGlow.groups)) {
-        const target = room === targetRoom ? 1 : 0;
+        const target = targetRooms.includes(room) ? 1 : 0;
         let level = glowLevels[room] || 0;
         if (target === 0 && level === 0) continue;
         level += (target - level) * blend;
@@ -3980,16 +4103,15 @@
     const lightCueApi = {
       // severityOrColor: 'LOW' | 'MEDIUM' | 'HIGH' | 'INFO' | any CSS colour
       // room: null = follow the player; or a room name ('Kitchen', 'Living Room', …)
-      show(severityOrColor = 'LOW', room = null) {
+      // rooms: null = follow the player; or an array of room names (['Bedroom', 'Hallway', 'Bathroom'])
+      show(severityOrColor = 'LOW', rooms = null) {
         const key = String(severityOrColor).toUpperCase();
         const color = LIGHT_CUE_COLORS[key] || severityOrColor;
-        state.lightCue = { color, severity: LIGHT_CUE_COLORS[key] ? key : null, room };
-        logEvent('light-cue', `Light cue on (${state.lightCue.severity || color}) in ${room || currentRoomName()}`);
+        state.lightCue = { color, severity: LIGHT_CUE_COLORS[key] ? key : null, rooms: rooms ? [].concat(rooms) : null };
       },
       hide() {
         if (!state.lightCue) return;
         state.lightCue = null;
-        logEvent('light-cue', 'Light cue off');
       },
       isOn: () => Boolean(state.lightCue),
     };
@@ -4008,8 +4130,11 @@
     deviceBar.appendChild(deviceBarBg);
     masterSvg.appendChild(deviceBar);
 
+    // Device bar tiles, in the spec's order (Section 3): motion sensors still work and appear in the C
+    // floor plan, but the spec's device bar list has no Motion tile
+    const DEVICE_BAR_TYPES = DEVICE_TYPES.filter((t) => t.id !== 'motion');
     const deviceBadges = {};
-    for (const type of DEVICE_TYPES) {
+    for (const type of DEVICE_BAR_TYPES) {
       const asset = assets[type.icon] || (type.icon === 'iconPills' ? assets.pillDispenser : null);
       const badge = createSvgEl('g', { class: 'device-badge', 'data-device': type.id });
       const title = createSvgEl('title', {}, type.label);
@@ -4046,31 +4171,46 @@
         },
         ''
       );
+      // Two lines (name, then on / off) so labels never overlap, e.g. "Oven auto-off" / "off"
       const label = createSvgEl(
         'text',
         {
           x: 0,
-          y: DEVICE_BAR.badgeH - 7,
+          y: DEVICE_BAR.badgeH - 17,
           'text-anchor': 'middle',
           'font-family': 'sans-serif',
-          'font-size': 9,
-          'font-weight': 700,
+          'font-size': 10.5,
+          'font-weight': 800,
           fill: '#2A2547',
         },
         type.label
       );
-      badge.append(title, bg, iconWrap, dot, count, label);
+      const statusText = createSvgEl(
+        'text',
+        {
+          x: 0,
+          y: DEVICE_BAR.badgeH - 5,
+          'text-anchor': 'middle',
+          'font-family': 'sans-serif',
+          'font-size': 10,
+          'font-weight': 800,
+          fill: '#2A2547',
+        },
+        ''
+      );
+      badge.append(title, bg, iconWrap, dot, count, label, statusText);
       deviceBar.appendChild(badge);
-      deviceBadges[type.id] = { type, badge, iconWrap, inner, dot, count, label, title };
+      deviceBadges[type.id] = { type, badge, iconWrap, inner, dot, count, label, statusText, title };
     }
     // Icons are fitted by their real drawn size (works for sprites and full-scene icon files)
     for (const b of Object.values(deviceBadges)) {
-      fitGroupInto(b.inner, 0, DEVICE_BAR.badgeH / 2 - 4, DEVICE_BAR.iconSize);
+      fitGroupInto(b.inner, 0, DEVICE_BAR.badgeH / 2 - 12, DEVICE_BAR.iconSize);
     }
 
     function renderDeviceBar() {
       const devices = state.devices;
-      const shown = DEVICE_TYPES.filter((t) => state.condition !== 'C' || isDeviceTypeOn(devices, t.id));
+      // One tile per device type, read-only during play; reflects the current condition's device set (off = grey dot)
+      const shown = DEVICE_BAR_TYPES.slice();
       const step = DEVICE_BAR.badgeW + DEVICE_BAR.gap;
       const totalW = shown.length * DEVICE_BAR.badgeW + Math.max(0, shown.length - 1) * DEVICE_BAR.gap;
       const startX = DEVICE_BAR.centerX - totalW / 2 + DEVICE_BAR.badgeW / 2;
@@ -4094,7 +4234,9 @@
         b.iconWrap.style.filter = on ? '' : 'grayscale(1)';
         b.dot.setAttribute('fill', on ? '#3fbf6f' : '#c4bfd3');
         b.count.textContent = rooms && rooms.length > 0 ? `\u00d7${rooms.length}` : '';
-        b.label.textContent = on ? b.type.label : `${b.type.label} \u00b7 off`;
+        b.label.textContent = b.type.label;
+        b.statusText.textContent = on ? 'on' : 'off';
+        b.statusText.setAttribute('fill', on ? '#1b6b3a' : '#5d5875');
         b.title.textContent = rooms
           ? `${b.type.label}: ${rooms.length ? rooms.map((r) => ROOM_DISPLAY[r] || r).join(', ') : 'off'}`
           : `${b.type.label}: ${on ? 'on' : 'off'}`;
@@ -4112,13 +4254,11 @@
         state.condition = c;
         state.devices = c === 'C' ? normalizeDevices(devicesForC || state.devices) : normalizeDevices(ALL_DEVICES_ON);
         renderDeviceBar();
-        logEvent('condition', `Condition ${c}`);
       },
       // e.g. setDevices({ motion: ['living', 'kitchen'], speaker: ['living'], camera: ['hall'], pills: true })
       setDevices(cfg) {
         state.devices = normalizeDevices(cfg);
         renderDeviceBar();
-        logEvent('devices', JSON.stringify(state.devices));
       },
       get: () => JSON.parse(JSON.stringify(state.devices)),
       // isOn('motion') / isOn('camera', 'kitchen') / isOn('pills')
@@ -4134,7 +4274,7 @@
     renderDeviceBar();
 
     // ======================================================================
-    // SMART SPEAKER: sound + subtitle + speech bubble (routine messages only if a speaker is on in her room)
+    // SMART SPEAKER: subtitle always; sound and speech bubble only if a speaker is on in that zone
     // ======================================================================
 
     const speechLayer = createSvgEl('g', { id: 'speech-layer', 'pointer-events': 'none' });
@@ -4143,13 +4283,10 @@
 
     function speakerSay(text, room = null) {
       const roomName = room || currentRoomName();
-      if (!speakerInRoom(roomName)) {
-        logEvent('speaker', `No speaker on in the ${roomName}: "${text}" not said`);
-        return false;
-      }
-      logEvent('speaker', `Speaker (${roomName}): "${text}"`);
+      const hasSpeaker = speakerInRoom(roomName);
+      showSubtitle(`${hasSpeaker ? '🔊 ' : ''}${text}`);
+      if (!hasSpeaker) return false;
       sounds.voice();
-      showSubtitle(`🔊 ${text}`);
 
       const spot = getDrawSpot();
       const p = gridToScreen(spot.x, spot.y);
@@ -4171,7 +4308,7 @@
     }
 
     // ======================================================================
-    // SKY / TIME OF DAY
+    // SKY / TIME OF DAY (clock panel: phase icon, phase name, HH:MM, Day n/3, progress bar for the 180 s day)
     // ======================================================================
 
     function applySkyPhase(index) {
@@ -4193,16 +4330,17 @@
 
     function updateClockHud() {
       if (!skyHudClock) return;
-      const text = gameClock(state.dayElapsedMs / 1000);
+      const text = clockOverride || gameClock(state.dayElapsedMs / 1000);
       if (skyHudClock.textContent !== text) skyHudClock.textContent = text;
+      const pct = clamp((state.dayElapsedMs / DAY_LENGTH_MS) * 100, 0, 100);
+      skyProgressFill.style.width = `${pct.toFixed(1)}%`;
     }
 
-    // Advances the day clock. Never rolls into the next day by itself: at 300 s it calls endDay('timeout').
+    // Advances the day clock. Never rolls into the next day by itself: at 180 s it calls endDay('timeout').
     function updateSky(dtMs) {
       state.dayElapsedMs += dtMs;
       if (state.dayElapsedMs >= DAY_LENGTH_MS) {
         state.dayElapsedMs = DAY_LENGTH_MS;
-        skyProgressFill.style.width = '100%';
         updateClockHud();
         endDay('timeout');
         return;
@@ -4212,26 +4350,9 @@
       if (idx !== state.skyIndex) {
         state.skyIndex = idx;
         applySkyPhase(idx);
-        logEvent('sky', `Sky changed to ${SKY_PHASES[idx].label}`);
       }
       state.skyElapsedMs = state.dayElapsedMs - phaseStartMs(idx);
-      const pct = clamp((state.skyElapsedMs / SKY_PHASES[idx].durationMs) * 100, 0, 100);
-      skyProgressFill.style.width = `${pct.toFixed(1)}%`;
       updateClockHud();
-      checkNightSkip();
-    }
-
-    // Night skip (never before 22:00): as soon as she is back in bed after I7.
-    // (If I7 is switched off via nightSkip.setI7Built(false): 5 s after she got into bed.)
-    function checkNightSkip() {
-      if (state.phase !== 'playing' || state.sleepingTarget !== 'bed' || state.bedEnteredMs === null) return;
-      const t = state.dayElapsedMs;
-      if (t < NIGHT_START_S * 1000) return;
-      if (state.i7.built) {
-        if (state.i7.done) endDay('night_skipped');
-        return;
-      }
-      if (t >= state.bedEnteredMs + NIGHT_SKIP_DELAY_MS) endDay('night_skipped');
     }
 
     // Puts everything that belongs to one day back to 07:00, with her asleep in bed
@@ -4247,31 +4368,36 @@
       state.doorLocked = false;
       state.oven = { on: false, autoOffAtS: null, task: null };
       state.bedEnteredMs = null;
+      state.collapsed = false;
+      state.dead = false;
       state.i7.done = false;
       state.i7.fired = false;
       state.x = BED_SIDE_POS.x;
       state.y = BED_SIDE_POS.y;
       state.activeZone = null;
       state.nearInteraction = null;
+      clockOverride = null;
+      document.body.classList.remove('qc-collapsed-dim');
       keysDown.clear();
       resetIncidentsForDay();
       resetOverlays();
       setOverlayVisible('door-unlocked', !state.doorLocked, { silent: true }); // starts the day unlocked
       hideAllRugs(); // rug art only appears (folded) where she trips — see showTripRug()
       applySkyPhase(0);
-      skyProgressFill.style.width = '0%';
       updateClockHud();
       buildTaskList();
       dayRealStartMs = performance.now();
-      logEvent('day_start', `Day ${state.dayIndex + 1} began at 07:00 (condition ${state.condition}, variant ${state.dayIndex + 1})`);
+      logEvent('day_start', `day=${state.dayIndex + 1};condition=${state.condition};variant=${state.dayIndex + 1}${state.condition === 'C' ? `;alert_style=${state.alertStyle}` : ''}`);
       startSleeping('bed', { morning: true });
       state.currentRoom = currentRoomName();
       lastPromptKey = null;
       updatePromptUI();
+      broadcastCarer({ type: 'day_start', day: state.dayIndex + 1, condition: state.condition });
       if (typeof hooks.onDayStart === 'function') hooks.onDayStart(state.dayIndex + 1);
     }
 
-    // reason: 'timeout' (300 s reached) | 'night_skipped'. Writes File 2 + File 4 rows, then the rating screen follows.
+    // reason: 'bed' (back in bed after the night toilet trip: the clock jumps to 07:00) | 'timeout' (180 s) | 'death'.
+    // Writes File 2 + File 4 rows, then the rating screen follows.
     function endDay(reason) {
       if (state.phase !== 'playing') return;
       const day = currentDayStats();
@@ -4280,9 +4406,12 @@
         day.day_length_s = lengthS;
         day.end_reason = reason;
       }
-      const incSummary = finalizeDayIncidents();
-      logEvent('day_end', reason, { reason, day_length_s: lengthS });
-      if (session) session.daySummaries.push(buildDaySummary(lengthS, incSummary));
+      if (reason === 'bed') clockOverride = CFG.day.clockStart || '07:00';
+      updateClockHud();
+      const incSummary = finalizeDayIncidents(reason);
+      logEvent('day_end', `reason=${reason}`, { reason, day_length_s: lengthS });
+      if (session) session.daySummaries.push(buildDaySummary(lengthS, incSummary, reason));
+      sendCarerSummary(incSummary, reason);
       if (typeof hooks.onDayEnd === 'function') hooks.onDayEnd(state.dayIndex + 1, reason);
 
       state.phase = 'between';
@@ -4300,10 +4429,11 @@
     }
 
     // ======================================================================
-    // QUIET CARE v5 — HOW THE HOUSE TALKS (Section 2)
-    //   speaker voice = sound + subtitle · check-in prompt with [1][2][3] · light cue (B, C)
-    //   severity tag (B, C) · alarm = loud repeating sound + full-screen red pop-up (A)
-    //   scenario cards · background messages in the Alerts panel
+    // HOW THE HOUSE TALKS (Sections 4, 9, 10)
+    //   speaker voice = sound + subtitle · check-in prompt / reminder with [1][2][3] · light cue (gentle)
+    //   severity tag (gentle) · alarm = loud repeating sound + full-screen red pop-up (A, C with loud alarms)
+    //   story cards · background messages in the Alerts panel · help counter
+    // The cue display is built once with two styles (gentle and loud); C reuses both.
     // ======================================================================
 
     const qcStack = document.createElement('div');
@@ -4317,10 +4447,36 @@
     const qcHint = document.createElement('div');
     qcHint.id = 'qc-hint';
     qcHint.className = 'qc-hidden';
+    const qcDim = document.createElement('div');
+    qcDim.id = 'qc-dim';
     const qcScreen = document.createElement('div');
     qcScreen.id = 'qc-screen';
     qcScreen.className = 'qc-hidden';
-    document.body.append(qcStack, qcAlarm, qcCard, qcHint, qcScreen);
+    document.body.append(qcDim, qcStack, qcAlarm, qcCard, qcHint, qcScreen);
+
+    // "Download logs" (facilitator backup): on every screen after Day 1
+    const downloadLogsBtn = document.createElement('button');
+    downloadLogsBtn.type = 'button';
+    downloadLogsBtn.id = 'qc-download-logs';
+    downloadLogsBtn.className = 'qc-hidden';
+    downloadLogsBtn.textContent = '⬇ Download logs';
+    downloadLogsBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      downloadLogsBtn.blur();
+      if (session) exportSessionCsv(session);
+    });
+    document.body.appendChild(downloadLogsBtn);
+    function refreshDownloadLogsBtn() {
+      const show = Boolean(session && session.days[0] && session.days[0].end_reason);
+      downloadLogsBtn.classList.toggle('qc-hidden', !show);
+    }
+
+    // Controls strip (bottom-left, always visible during play; replaces the tutorial)
+    const controlsStrip = document.getElementById('controls-strip');
+    function setPlayingUi(on) {
+      document.body.classList.toggle('qc-playing', Boolean(on));
+      if (controlsStrip) controlsStrip.classList.toggle('qc-hidden', !on);
+    }
 
     const REPLY_KEYS = [
       { kind: 'fine', key: '1', text: "I'm fine" },
@@ -4333,12 +4489,11 @@
       for (const r of REPLY_KEYS) {
         const b = el('button');
         b.type = 'button';
-        b.append(el('b', '', `[${r.key}]`), document.createTextNode(` ${r.text}`));
+        b.append(el('b', 'qc-key', r.key), document.createTextNode(` ${r.text}`));
         b.addEventListener('click', (e) => {
           e.stopPropagation();
           b.blur();
           if (state.phase !== 'playing') return;
-          logKey(`${r.key} (click)`);
           reply(r.kind);
         });
         wrap.appendChild(b);
@@ -4380,13 +4535,14 @@
       doorbell() { tone(659, 0, 0.6, 'triangle', 0.2); tone(523, 0.5, 0.9, 'triangle', 0.2); },
       alarm() { for (let i = 0; i < 4; i++) tone(i % 2 ? 740 : 1040, i * 0.2, 0.18, 'square', 0.2); },
     };
+    // Loud repeating alarm while an alarm pop-up is open (only with a speaker in her zone)
     let alarmInterval = null;
     function updateAlarmLoop() {
       const want = state.phase === 'playing' && openCues.some((c) => c.kind === 'alarm');
       if (want && !alarmInterval) {
-        sounds.alarm();
+        if (speakerInRoom()) sounds.alarm();
         alarmInterval = setInterval(() => {
-          if (state.phase === 'playing' && !state.paused) sounds.alarm();
+          if (state.phase === 'playing' && !state.paused && speakerInRoom()) sounds.alarm();
         }, 1000);
       } else if (!want && alarmInterval) {
         clearInterval(alarmInterval);
@@ -4394,7 +4550,7 @@
       }
     }
 
-    // ---- Rooms → device rooms (the balcony is open to the living room and shares its devices) ----
+    // ---- Rooms → device zones (the balcony is never walkable; it would belong to the living room) ----
     const SENSOR_ROOM = { Bedroom: 'bedroom', Bathroom: 'bathroom', Kitchen: 'kitchen', 'Living Room': 'living', Hallway: 'hall', Balcony: 'living' };
     function sensorIn(type, roomName) {
       const r = SENSOR_ROOM[roomName];
@@ -4404,9 +4560,10 @@
       return sensorIn('speaker', roomName);
     }
 
-    // ---- Scenario cards (game time, so they pause with the game) ----
+    // ---- Cards (centre of the screen; game time, so they pause with the game) ----
+    // Info cards (help / outcome) close by themselves after 4 s; incident cards close when their lock ends.
     let cardUntilMs = 0;
-    function showCard(text, ms = CARD_MS) {
+    function showCard(text, ms = INFO_CARD_MS) {
       qcCard.textContent = text;
       qcCard.classList.remove('qc-hidden');
       cardUntilMs = state.playClockMs + ms;
@@ -4421,7 +4578,7 @@
       if (cardUntilMs && state.playClockMs >= cardUntilMs) hideCard();
     }
 
-    // ---- Small hint toast (not a house alert; e.g. "do this task first") ----
+    // ---- Small hint (not a house alert; e.g. "Not yet – Wash up is at 07:00.") ----
     let hintTimer = null;
     function showHint(text) {
       qcHint.textContent = text;
@@ -4430,7 +4587,7 @@
       hintTimer = setTimeout(() => qcHint.classList.add('qc-hidden'), 2800);
     }
 
-    // ---- Routine subtitle (speaker voice, doorbell, info) ----
+    // ---- Subtitle (speaker voice, doorbell, info) at the bottom centre ----
     function showSubtitle(text, { tag = null, ms = 4000 } = {}) {
       const box = el('div', `qc-alert${tag ? ` qc-sev-${tag}` : ' qc-sub'}`);
       if (tag) box.appendChild(el('span', 'qc-tag', tag));
@@ -4439,23 +4596,38 @@
       setTimeout(() => box.remove(), ms);
     }
 
-    // ---- Incident cues on screen: { inc, kind: 'alarm' | 'prompt' | 'message' | 'light', severity, text, node } ----
+    // ---- Background messages (Alerts panel: who was told) ----
+    function backgroundMessage(text) {
+      panelApi.addAlert(text);
+    }
+
+    // ---- Cue style: 'loud' (A, and C with loud alarms) or 'gentle' (B, and C with gentle cues) ----
+    function cueStyle() {
+      if (state.condition === 'A') return 'loud';
+      if (state.condition === 'B') return 'gentle';
+      return state.alertStyle === 'loud' ? 'loud' : 'gentle';
+    }
+
+    // ---- Incident cues on screen: { inc, kind: 'alarm' | 'prompt' | 'light', severity, text, node, shownAt, answered } ----
     const openCues = [];
 
     function renderCueNode(c) {
       if (c.kind === 'light') return null;
       if (c.kind === 'alarm') {
-        // Condition A: every alert looks the same (no severity tag)
+        // Loud style: every alert looks the same (no severity tag)
         const box = el('div', 'qc-alarm-box');
+        box.setAttribute('role', 'alertdialog');
         box.append(el('div', 'qc-alarm-head', '⚠ ALARM ⚠'), el('h2', '', c.text));
-        if (c.sub) box.appendChild(el('div', 'qc-alarm-sub', c.sub.toUpperCase()));
+        if (c.sub) box.appendChild(el('div', 'qc-alarm-sub', c.sub));
         box.appendChild(buildReplyButtons());
         return box;
       }
-      const box = el('div', `qc-alert qc-sev-${c.severity}`);
+      // Gentle style: subtitle / check-in with the severity word and the three replies
+      const box = el('div', `qc-alert qc-prompt qc-sev-${c.severity}`);
+      box.setAttribute('role', 'alert');
       box.appendChild(el('span', 'qc-tag', c.severity));
-      box.appendChild(el('span', 'qc-msg', `🔊 ${c.text}`));
-      if (c.kind === 'prompt') box.appendChild(buildReplyButtons());
+      box.appendChild(el('span', 'qc-msg', `${c.sound ? '🔊 ' : ''}${c.text}`));
+      box.appendChild(buildReplyButtons());
       return box;
     }
 
@@ -4464,15 +4636,6 @@
       openCues.push(c);
       if (c.node) (c.kind === 'alarm' ? qcAlarm : qcStack).appendChild(c.node);
       syncCueUi();
-    }
-
-    function bumpCue(inc) {
-      for (const c of openCues) {
-        if (c.inc !== inc || !c.node) continue;
-        c.node.classList.remove('qc-bump');
-        void c.node.offsetWidth;
-        c.node.classList.add('qc-bump');
-      }
     }
 
     function removeCues(inc, kinds = null) {
@@ -4497,21 +4660,23 @@
       syncCueUi();
     }
 
-    const promptOrAlarmOpen = () => openCues.some((c) => c.kind === 'alarm' || c.kind === 'prompt');
     const alertOnScreen = () => openCues.some((c) => c.kind !== 'light');
 
-    // Light cue (B and C): soft glow in her room, coloured by the most severe open cue
+    // Light cue (gentle style): soft glow in the room she is in, coloured by the most severe open cue.
+    // I7 lights the night path (bedroom → bathroom) instead.
     const SEVERITY_RANK = { INFO: 0, LOW: 1, MEDIUM: 2, HIGH: 3 };
     function refreshLightCue() {
       let best = null;
-      if (state.condition !== 'A') {
-        for (const c of openCues) {
-          if (c.kind === 'alarm') continue;
-          if (!best || SEVERITY_RANK[c.severity] > SEVERITY_RANK[best]) best = c.severity;
-        }
+      let rooms = null;
+      for (const c of openCues) {
+        if (c.kind === 'alarm') continue;
+        if (c.kind === 'light' && c.rooms) rooms = c.rooms;
+        if (!best || SEVERITY_RANK[c.severity] > SEVERITY_RANK[best]) best = c.severity;
       }
       if (best) {
-        if (!state.lightCue || state.lightCue.severity !== best) lightCueApi.show(best);
+        const key = `${best}|${rooms ? rooms.join(',') : 'her-room'}`;
+        if (!state.lightCue || state.lightCue.key !== key) lightCueApi.show(best, rooms);
+        state.lightCue.key = key;
       } else if (lightCueApi.isOn()) {
         lightCueApi.hide();
       }
@@ -4524,10 +4689,82 @@
     }
 
     // ======================================================================
-    // INCIDENT ENGINE (script v7, Sections 5, 7, 8): I1–I7 × conditions A / B / C
+    // CARER PHONE VIEW (Section 11): carer.html listens on a BroadcastChannel and also reads the
+    // last state from localStorage. Read-only; it never uploads anything. No location data.
+    // ======================================================================
+
+    const CARER_STORE_KEY = 'quiet-care.carer-view.v1';
+    let carerBus = null;
+    try {
+      carerBus = 'BroadcastChannel' in window ? new BroadcastChannel(CFG.carerChannel) : null;
+    } catch {
+      carerBus = null;
+    }
+    let carerState = null;
+    const CARER_STATUS = {
+      green: 'All as usual today',
+      amber: 'Check-in sent',
+      red: 'Needs attention',
+    };
+
+    function publishCarerState() {
+      try {
+        localStorage.setItem(CARER_STORE_KEY, JSON.stringify(carerState));
+      } catch {
+        /* storage full or blocked */
+      }
+      if (carerBus) {
+        try {
+          carerBus.postMessage({ type: 'state', state: carerState });
+        } catch {
+          /* ignore */
+        }
+      }
+    }
+
+    function broadcastCarer(msg) {
+      if (!session) return;
+      if (!carerState || msg.type === 'day_start') {
+        carerState = {
+          day: msg.day || state.dayIndex + 1,
+          totalDays: TOTAL_DAYS,
+          condition: msg.condition || state.condition,
+          status: 'green',
+          statusText: CARER_STATUS.green,
+          alerts: [],
+          tasksDone: 0,
+          summary: null,
+          updated: Date.now(),
+        };
+      }
+      if (msg.type === 'tasks') carerState.tasksDone = msg.done;
+      if (msg.type === 'alert') {
+        carerState.alerts.unshift({ time: gameClock(nowS()), severity: msg.severity, text: msg.text, strong: Boolean(msg.strong) });
+        const level = msg.severity === 'LOW' ? 'amber' : 'red';
+        const rank = { green: 0, amber: 1, red: 2 };
+        if (rank[level] > rank[carerState.status]) carerState.status = level;
+        carerState.statusText = CARER_STATUS[carerState.status];
+      }
+      if (msg.type === 'summary') carerState.summary = msg.summary;
+      if (msg.type === 'death') {
+        carerState.status = 'red';
+        carerState.statusText = CARER_STATUS.red;
+      }
+      carerState.updated = Date.now();
+      publishCarerState();
+    }
+
+    // One card on the carer phone. Condition A: every alarm at once. B and C: only 2 / 3 / P or an escalation.
+    function carerAlert(severity, text, strong = false) {
+      broadcastCarer({ type: 'alert', severity, text, strong });
+    }
+
+    // ======================================================================
+    // INCIDENT ENGINE (Sections 7, 8, 9): I1–I7 × conditions A / B / C
     //   Truth (cards / world state) · Evidence (what the devices see) · Reply (what she says)
     //   A reply never changes the truth. "I'm fine" is checked against the evidence.
-    //   2 / 3 / P always send help and end the incident. One incident at a time.
+    //   2 / 3 / P always send help and close the incident. One incident at a time.
+    //   Each incident: waiting → (symptoms) → cued → followed_up → escalated / resolved / help_arrived / unmet / died
     // ======================================================================
 
     const curVariant = () => VARIANTS[state.dayIndex + 1] || VARIANTS[1];
@@ -4536,8 +4773,10 @@
     let pillChimed = {}; // 'morning' | 'evening' -> true once the dispenser chimed
     let dayDoneResolver = null;
     let helpCalls = 0; // "Help called today: n"
+    let dueSince = {};
+    let sofaTrack = { seated: false, stillMs: 0, skipped: false }; // I4
 
-    // ---- Help counter (top of the Alerts panel, all conditions) ----
+    // ---- Help counter (always first in the Alerts panel, all conditions) ----
     const helpCounterEl = document.createElement('div');
     helpCounterEl.id = 'qc-help-counter';
     {
@@ -4553,7 +4792,7 @@
       helpCounterEl.classList.remove('qc-bump');
       void helpCounterEl.offsetWidth;
       helpCounterEl.classList.add('qc-bump');
-      logEvent('help_sent', `${who};help_calls=${helpCalls}`, { incident: inc ? inc.id : '' });
+      logEvent('help_called', `${who};help_calls=${helpCalls}`, { incident: inc ? inc.id : '' });
     }
     renderHelpCounter();
 
@@ -4563,6 +4802,7 @@
       pillChimed = {};
       helpCalls = 0;
       dueSince = {};
+      sofaTrack = { seated: false, stillMs: 0, skipped: false };
       renderHelpCounter();
       state.needsHelp = null;
       clearAllCues();
@@ -4573,24 +4813,19 @@
     const isOpen = (inc) => inc.open && !inc.ended;
     const otherOpen = (inc) => Object.values(dayIncidents).some((i) => i !== inc && isOpen(i));
     const anyOpen = () => Object.values(dayIncidents).some(isOpen);
-    function newestActiveIncident() {
-      const list = Object.values(dayIncidents).filter((i) => isOpen(i));
-      return list.length ? list[list.length - 1] : null;
-    }
 
     // Card incidents start only when no lock, card or other incident is open (and she is awake)
     function incidentFree() {
-      return state.phase === 'playing' && !isMovementLocked() && !cardActive() && !anyOpen() && !state.sleepingTarget && !state.needsHelp;
+      return state.phase === 'playing' && !isMovementLocked() && !cardActive() && !anyOpen() && !state.sleepingTarget && !state.needsHelp && !state.collapsed;
     }
 
-    // Records when a card incident first fell due but had to wait (→ cue_delayed_s)
+    // Records when an incident first fell due but had to wait (→ cue_delayed_s)
     function noteDue(id) {
-      if (!dueSince[id]) {
+      if (dueSince[id] == null) {
         dueSince[id] = nowS();
-        logEvent('cue_delayed', `${id} waiting for ${Object.values(dayIncidents).filter(isOpen).map((i) => i.id).join(',') || 'lock/card'}`, { incident: id });
+        logEvent('cue_delayed', `waiting_for=${Object.values(dayIncidents).filter(isOpen).map((i) => i.id).join(',') || 'lock_or_card'}`, { incident: id });
       }
     }
-    let dueSince = {};
 
     function beginIncident(id, detail = '', open = false) {
       const def = INCIDENT_DEFS[id];
@@ -4629,6 +4864,7 @@
         noCue: false,
         lightOnly: false,
         capped: false,
+        died: false,
         pendingCueAt: null,
         onCueDue: null,
         taskId: null,
@@ -4639,21 +4875,24 @@
       return inc;
     }
 
-    // C: the device this incident depends on is off → the house says nothing
+    // C: the device this incident depends on is off → the house says nothing (same with either alert style)
     function markNoCue(inc) {
       inc.noCue = true;
-      if (inc.id !== 'I3' && inc.id !== 'I5') inc.open = false; // nothing on screen, nothing to wait for
-      logEvent('no_cue', `${inc.id}: no device on for this incident`, { incident: inc.id });
+      if (!inc.def.needsHelp) inc.open = false; // nothing on screen, nothing to wait for
+      logEvent('no_cue', 'device_off', { incident: inc.id });
     }
 
-    const NOTIFY_TEXT = {
+    // ---- Who was told (background messages + help counter) ----
+    const NOTIFY_LINES = {
       carer: 'Your carer was notified.',
-      'carer+family': 'Your carer and family were notified.',
-      'ambulance+carer+family': 'Ambulance called. Your carer and family were notified.',
+      family: 'Your carer and family were notified.',
+      ambulance: 'An ambulance was called.',
     };
-    function notifyPeople(to, inc = null) {
-      logEvent('notified', to, { incident: inc ? inc.id : '' });
-      panelApi.addAlert(`📨 ${NOTIFY_TEXT[to]}`);
+    function notifyPeople(parties, inc = null) {
+      logEvent('notified', parties.join('+'), { incident: inc ? inc.id : '' });
+      if (parties.includes('ambulance')) backgroundMessage(NOTIFY_LINES.ambulance);
+      if (parties.includes('family')) backgroundMessage(NOTIFY_LINES.family);
+      else if (parties.includes('carer')) backgroundMessage(NOTIFY_LINES.carer);
     }
 
     // What the devices still see (evidence) — decides whether "I'm fine" closes the incident
@@ -4663,18 +4902,21 @@
         case 'I2': return !isTaskDone(inc.taskId);
         case 'I6': return !state.doorLocked;
         case 'I3':
-        case 'I5': return Boolean(state.needsHelp && state.needsHelp.inc === inc);
-        default: return !inc.firstReply; // I4 / I7: nothing wrong once she has answered
+        case 'I5-D':
+        case 'I5-W': return Boolean(state.needsHelp && state.needsHelp.inc === inc);
+        case 'I5-H': return Boolean(state.collapsed);
+        default: return false; // I4 / I7: nothing wrong (she is walking normally / answered)
       }
     }
 
-    // Ask for the first cue. One incident at a time: if another incident is open, it waits.
+    // Ask for the first cue. One incident at a time: if another incident is open, it waits
+    // and appears at once when the open one ends (its response window starts when it is shown).
     function requestCue(inc) {
       if (inc.ended || state.phase !== 'playing') return;
       if (otherOpen(inc)) {
         if (inc.cueDueAt == null) {
           inc.cueDueAt = nowS();
-          logEvent('cue_delayed', `waiting for ${Object.values(dayIncidents).filter((i) => i !== inc && isOpen(i)).map((i) => i.id).join(',')}`, { incident: inc.id });
+          logEvent('cue_delayed', `waiting_for=${Object.values(dayIncidents).filter((i) => i !== inc && isOpen(i)).map((i) => i.id).join(',')}`, { incident: inc.id });
         }
         inc.waitingCue = true;
         return;
@@ -4685,12 +4927,13 @@
       showCue(inc, false);
     }
 
-    // First cue (followup = false) or a follow-up naming the evidence (followup = true)
+    // First cue (followup = false) or a follow-up naming the evidence (followup = true), in the day's cue style
     function showCue(inc, followup) {
       if (inc.ended || state.phase !== 'playing') return;
       const def = inc.def;
       const day = currentDayStats();
       const t = round1(nowS());
+      const style = cueStyle();
       if (!followup) {
         inc.cue_s = t;
         inc.open = true;
@@ -4701,23 +4944,29 @@
       interruptActiveTask(`${inc.id} ${followup ? 'follow-up' : 'cue'}`, inc.taskId);
       inc.prompts_count += 1;
       if (day) day.alarmsTotal += 1;
-      const text = followup ? def.followup : def.text;
+      const gentleText = followup ? def.followup : def.text;
+      const sound = speakerInRoom();
 
       removeCues(inc, ['prompt', 'alarm']);
-      if (state.condition === 'A') {
-        // A: every alert looks the same — loud alarm + full-screen red pop-up with reply keys
+      if (style === 'loud') {
+        // Loud repeating alarm + full-screen red pop-up with the reply keys, A's alarm text, no severity tag
         addCue({ inc, kind: 'alarm', severity: def.severity, text: def.alarm, sub: followup ? def.followup : '', shownAt: t });
         logEvent(followup ? 'followup_shown' : 'alarm_shown', followup ? def.followup : def.alarm, { incident: inc.id, severity: def.severity });
-        if (!followup) notifyPeople('carer', inc); // A: the carer is told at once for every alarm
       } else {
-        // B / C: subtitle / check-in with severity tag and the same three replies; gentle chime
-        addCue({ inc, kind: 'prompt', severity: def.severity, text, shownAt: t });
-        logEvent(followup ? 'followup_shown' : 'prompt_shown', text, { incident: inc.id, severity: def.severity });
-        if (speakerInRoom()) sounds.chime(); // no speaker in the room → the prompt shows with no sound
+        // Gentle: soft glow + chime + subtitle with severity tag and the same three replies
+        addCue({ inc, kind: 'prompt', severity: def.severity, text: gentleText, shownAt: t, sound });
+        logEvent(followup ? 'followup_shown' : 'prompt_shown', gentleText, { incident: inc.id, severity: def.severity });
+        if (sound) sounds.chime(); // no speaker in the zone → the prompt shows with no sound
+      }
+
+      // Condition A: the carer is told immediately about every alarm
+      if (!followup && state.condition === 'A') {
+        notifyPeople(['carer'], inc);
+        carerAlert(def.severity, `${def.carerText} Alarm sounded at home.`);
       }
 
       if (!followup && session && !session.daySamples[state.dayIndex]) {
-        session.daySamples[state.dayIndex] = { condition: state.condition, severity: def.severity, text: state.condition === 'A' ? def.alarm : def.text };
+        session.daySamples[state.dayIndex] = { style, severity: def.severity, text: style === 'loud' ? def.alarm : def.text };
       }
     }
 
@@ -4754,12 +5003,14 @@
       inc.waitingCue = false;
       inc.pendingCueAt = null;
       closeCue(inc, reason);
+      removeCues(inc); // light cues too
       endNeedsHelp(inc, reason);
     }
 
-    // ---- Needs-help state (I3 fall, I5 dizzy): slow movement, no tasks, until help arrives ----
+    // ---- Needs-help state (I3 fall, I5 health events): slow movement, no tasks, until help arrives ----
     function startNeedsHelp(inc) {
-      state.needsHelp = { inc, speed: NEEDS_HELP_SPEED[inc.id] || 0.5 };
+      state.needsHelp = { inc, speed: inc.def.needsHelp.speed };
+      if (state.activeTask) cancelActiveTask(`needs_help=${inc.id}`);
       logEvent('needs_help_start', `speed=${state.needsHelp.speed}`, { incident: inc.id });
     }
     function endNeedsHelp(inc, how) {
@@ -4769,66 +5020,86 @@
     }
     function blockedByNeedsHelp(object) {
       const nh = state.needsHelp;
-      const text = (NEEDS_HELP_TEXT[nh.inc.id] || NEEDS_HELP_TEXT.I5).blocked;
-      showHint(text);
+      showHint(nh.inc.def.needsHelp.blocked);
       logEvent('blocked_task', `object=${object};needs_help=${nh.inc.id}`, { incident: nh.inc.id });
     }
 
-    // Help arrives: help card, needs-help ends, any lock is released
+    // Help arrives: help card (info card, 4 s), needs-help ends, normal speed returns, any lock is released
     function helpArrives(inc, who, cardText) {
       if (inc) {
         inc.help_arrived_s = round1(nowS());
         logEvent('help_arrived', who, { incident: inc.id });
         endNeedsHelp(inc, `help_arrived=${who}`);
       }
-      if (state.heldPose) {
+      if (state.collapsed) {
+        state.collapsed = false;
+        document.body.classList.remove('qc-collapsed-dim');
+      }
+      if (state.heldPose && !state.sleepingTarget) {
         state.heldPose.onUnlock = null;
         releasePose();
       }
       showCard(cardText);
     }
 
-    function lockDoorRemotely(byWhom) {
+    function lockDoorRemotely() {
       if (state.doorLocked) return;
       state.doorLocked = true;
       setOverlayVisible('door-unlocked', false);
-      logEvent('door', `Front door locked remotely by ${byWhom}`);
+      logEvent('door_locked', 'remotely_by=carer', { incident: 'I6' });
+      backgroundMessage('Your carer locked the front door remotely.');
+      // The door is locked now, so the "Lock the front door" task is no longer asked for
+      if (state.activeTask === 'lock_door') state.activeTask = null;
+      completeTask('lock_door', 'carer_remote');
     }
 
-    // 1 / 2 / 3 / P (Section 5, "What each reply does, per incident")
+    // 1 / 2 / 3 / P (Section 8, "What each reply does, per incident")
     function handleResponse(inc, kind) {
       const t = round1(nowS());
       if (kind === 'fine') {
         if (!inc) return;
-        if (inc.id === 'I4' || inc.id === 'I7') {
-          // Devices agree (nothing else is wrong) → resolved
-          if (inc.matchAt == null) inc.matchAt = t;
-          panelApi.addAlert('✅ Resolved: resident is fine.');
+        // "I'm fine" is checked against the evidence
+        if (!problemSeen(inc)) {
+          if (inc.matchAt == null && (inc.id === 'I4' || inc.id === 'I7')) inc.matchAt = t;
           endIncident(inc, 'fine', 'reply=fine;evidence=ok');
           return;
         }
         // The house still sees the problem: the prompt closes, the incident stays open.
         // Follow-up and escalation come at their normal times from the first cue.
         closeCue(inc, `reply=fine;evidence=${inc.def.evidence}`, ['prompt', 'alarm']);
-        panelApi.addAlert("💬 I'm fine");
         return;
       }
 
       // 2 / 3 / P always send help and close the incident at once
       const who = kind === 'carer' ? 'carer' : 'ambulance';
-      notifyPeople(who === 'carer' ? 'carer' : 'ambulance+carer+family', inc);
+      notifyPeople([who], inc);
       addHelpCall(who, inc);
-      const cards = HELP_CARDS[inc ? inc.id : 'none'];
+      const how = kind === 'carer' ? 'She asked for her carer.' : kind === 'pendant' ? 'She pressed her help pendant. Ambulance called.' : 'She called an ambulance.';
       if (!inc) {
-        showCard(cards[who]);
+        // Pendant outside an incident
+        carerAlert('HIGH', `Help pendant pressed. ${how}`, true);
+        showCard(PENDANT_ONLY_CARD);
         return;
       }
-      if (inc.id === 'I1') switchOvenOff(who === 'carer' ? 'oven_remote_off' : 'oven_off_by_paramedics');
-      if (inc.id === 'I6' && who === 'carer') lockDoorRemotely('carer');
-      if ((inc.id === 'I3' && who === 'ambulance') || (inc.id === 'I5' && who === 'carer')) {
+      const def = inc.def;
+      carerAlert(def.severity, `${def.carerText} ${how}`, who === 'ambulance');
+      if (inc.id === 'I5-H') {
+        // Only P can reach here (before the collapse; afterwards every key is disabled)
+        if (inc.matchAt == null) inc.matchAt = t;
+        inc.pendantBeforeCollapse = true;
+        helpArrives(inc, who, def.cards.pendant);
+        endIncident(inc, kind, `reply=${kind}`);
+        return;
+      }
+      if (inc.id === 'I1') {
+        switchOvenOff(who === 'carer' ? 'oven_remote_off' : 'oven_off_by_paramedics');
+        if (who === 'carer') backgroundMessage('The oven was switched off remotely.');
+      }
+      if (inc.id === 'I6' && who === 'carer') lockDoorRemotely();
+      if ((inc.id === 'I3' && who === 'ambulance') || ((inc.id === 'I5-D' || inc.id === 'I5-W') && kind === 'carer')) {
         if (inc.matchAt == null) inc.matchAt = t;
       }
-      helpArrives(inc, who, cards[who]);
+      helpArrives(inc, who, def.cards[who]);
       endIncident(inc, kind, `reply=${kind}`);
     }
 
@@ -4841,41 +5112,47 @@
       if (!inc.firstResp) inc.firstResp = { kind: 'action', t };
       if (inc.cue_s != null && inc.matchAt == null) inc.matchAt = t;
       logEvent('incident_action', what, { incident: id });
-      endIncident(inc, 'action', `action: ${what}`);
+      endIncident(inc, 'action', `action=${what.replace(/\s+/g, '_')}`);
     }
 
     // No reply, or "I'm fine" while the problem is still seen
     function escalateIncident(inc) {
-      const sev = inc.def.severity;
-      const esc = ESCALATION[sev];
+      const def = inc.def;
+      const esc = ESCALATION[def.severity];
       inc.escalated = true;
       inc.escalated_s = round1(nowS());
       inc.escalated_to = esc.column;
       logEvent('escalation', esc.to, { incident: inc.id });
-      notifyPeople(esc.to, inc);
+      notifyPeople(esc.notify, inc);
       addHelpCall(esc.column === 'ambulance' ? 'ambulance' : 'carer', inc);
-      const card = ESCALATION_CARDS[inc.id];
-      if (inc.id === 'I1') switchOvenOff('oven_remote_off');
-      if (inc.id === 'I6') lockDoorRemotely('carer');
-      if (inc.id === 'I3') helpArrives(inc, 'ambulance', card);
-      else if (inc.id === 'I5') helpArrives(inc, 'carer', card);
+      const toText = esc.notify.includes('ambulance') ? 'ambulance, carer and family notified' : esc.notify.includes('family') ? 'carer and family notified' : 'carer notified';
+      carerAlert(def.severity, `${esc.escalate} s no answer → ${toText}. ${def.carerText}`, true);
+      const card = def.escalationCard;
+      if (inc.id === 'I1') {
+        switchOvenOff('oven_remote_off');
+        backgroundMessage('The oven was switched off remotely.');
+      }
+      if (inc.id === 'I6') lockDoorRemotely();
+      if (def.needsHelp) helpArrives(inc, esc.column === 'ambulance' ? 'ambulance' : 'carer', card);
       else showCard(card);
-      endIncident(inc, 'none', `escalated: ${esc.to}`);
+      endIncident(inc, 'none', `escalated=${esc.to}`);
     }
 
-    // ---- I7 (called from startSleeping when she gets back into bed) ----
+    // ---- I7 (called from startSleeping when she gets back into bed): the day ends ----
     function i7BackInBed() {
       const inc = dayIncidents.I7;
       if (!inc) return;
       inc.back_s = round1(nowS());
-      logEvent('incident_action', `back in bed${inc.toilet_s != null ? '' : ' (without the toilet)'}`, { incident: 'I7' });
-      if (!inc.ended && (inc.lightOnly || inc.noCue)) {
+      logEvent('incident_action', `back_in_bed${inc.toilet_s != null ? '' : ';without_toilet'}`, { incident: 'I7' });
+      if (!inc.ended) {
         if (inc.toilet_s != null) {
-          inc.action_s = inc.toilet_s;
-          if (inc.matchAt == null && inc.lightOnly && !(inc.firstReply && inc.firstReply !== 'fine')) inc.matchAt = inc.toilet_s;
+          inc.action_s = inc.back_s;
+          if (!inc.firstResp) inc.firstResp = { kind: 'action', t: inc.back_s };
+          if (inc.matchAt == null && !(inc.firstReply && inc.firstReply !== 'fine')) inc.matchAt = inc.back_s;
         }
-        endIncident(inc, inc.toilet_s != null ? 'action' : 'none', 'back in bed');
+        endIncident(inc, inc.toilet_s != null ? 'action' : 'none', 'back_in_bed');
       }
+      state.endDayPending = { reason: 'bed', atMs: state.playClockMs };
     }
 
     // ---- Oven ----
@@ -4884,36 +5161,34 @@
       const isI1Meal = meal === curVariant().i1Meal && !dayIncidents.I1 && !i1Track;
       state.oven = { on: true, autoOffAtS: isI1Meal ? null : nowS() + OVEN_AUTO_OFF_S, task: cookTask };
       setOverlayVisible('oven-on', true);
-      logEvent('interact', 'oven_on', { object: 'oven' });
+      logEvent('oven_on', `meal=${meal}`, { object: 'oven' });
       doOneShotTask(cookTask, 'oven E');
-      if (isI1Meal) i1Track = { ovenOnS: nowS(), doorbell: false, emptyMs: 0, inc: null };
+      if (isI1Meal) {
+        // On the I1 meal the oven stays on until E is pressed on it again (it visibly glows, but nothing says so)
+        const inc = beginIncident('I1', `cooker_on;meal=${meal}`);
+        i1Track = { ovenOnS: nowS(), doorbell: false, emptyMs: 0, inc };
+      }
     }
 
-    // detail: 'oven_off' (player) | 'oven_auto_off' (self switch-off / auto shut-off) | 'oven_remote_off' …
+    // detail: 'oven_off' (player) | 'oven_auto_off' (self switch-off / auto shut-off) | 'oven_remote_off' | 'oven_off_by_paramedics'
     function switchOvenOff(detail) {
       if (!state.oven.on) return;
       state.oven = { on: false, autoOffAtS: null, task: null };
       setOverlayVisible('oven-on', false);
-      logEvent('interact', detail, { object: 'oven', incident: i1Track && i1Track.inc ? 'I1' : '' });
-      if (detail === 'oven_off' && i1Track) {
-        if (i1Track.inc) incidentAction('I1', 'oven turned off');
-        else i1Track = null; // turned off before the doorbell: nothing was left on
-      }
+      const i1 = i1Track && i1Track.inc && !i1Track.inc.ended ? 'I1' : '';
+      if (detail === 'oven_auto_off') logEvent('oven_auto_off', '', { object: 'oven', incident: i1 });
+      else logEvent('oven_off', detail === 'oven_off' ? 'by=resident' : `by=${detail.replace('oven_', '')}`, { object: 'oven', incident: i1 });
+      if (detail === 'oven_off' && i1) incidentAction('I1', 'oven turned off');
     }
 
-    // I1: doorbell 3 s after the oven goes on; house reacts when the kitchen is empty 6 s with the oven on
+    // I1: doorbell 3 s after the oven goes on; the house reacts when the kitchen is empty 6 s with the oven on
     function updateI1(dtMs, t) {
       if (!i1Track) return;
       if (!i1Track.doorbell && t >= i1Track.ovenOnS + DOORBELL_DELAY_S) {
         i1Track.doorbell = true;
-        if (!state.oven.on) {
-          i1Track = null;
-          return;
-        }
-        const inc = beginIncident('I1', 'cooker_on;oven_left_on');
-        i1Track.inc = inc;
         sounds.doorbell();
-        showSubtitle('🔔 Someone is at the front door.');
+        showSubtitle('🔔 Ding-dong! (doorbell)');
+        speakerSay('Someone is at the front door.', 'Hallway');
         logEvent('doorbell', 'Someone is at the front door.', { incident: 'I1' });
         setOverlayVisible('parcel', true);
       }
@@ -4924,34 +5199,36 @@
       if (i1Track.emptyMs < I1_KITCHEN_EMPTY_MS) return;
 
       if (state.condition === 'C' && state.devices.ovenAutoOff) {
-        // Auto shut-off chosen: the house resolves it and shows an info message only
-        inc.cue_s = round1(t);
+        // Auto shut-off chosen: the oven turns itself off when the house would react; info message only
         inc.outcome = 'auto_resolved';
-        inc.prompts_count += 1;
         switchOvenOff('oven_auto_off');
-        showSubtitle('The oven turned itself off.', { tag: 'INFO', ms: 5000 });
-        logEvent('prompt_shown', 'Info: The oven turned itself off.', { incident: 'I1', severity: 'INFO' });
-        endIncident(inc, 'none', 'auto shut-off');
+        showSubtitle('The oven turned itself off.', { ms: 5000 });
+        backgroundMessage('The oven turned itself off.');
+        endIncident(inc, 'none', 'auto_shut_off');
         return;
       }
       requestCue(inc); // oven detection is always on
     }
 
+    // I2: the dispenser chimes and, at the same moment, Erika phones (5 s lock). Pills still not taken
+    // when the call ends → the house reacts (dispenser chimes again + reminder), if pill reminders are on.
     function startI2(slot) {
       const taskId = slot === 'morning' ? 'morning_pills' : 'evening_pills';
-      const inc = beginIncident('I2', `missed_pills;${slot}`, true);
+      const inc = beginIncident('I2', `missed_pills;slot=${slot}`, true);
       inc.taskId = taskId;
-      showCard('Your friend Erika phones you.', 5000);
-      holdPose('phone', { lockMs: 5000, reason: 'Erika phones' });
-      inc.pendingCueAt = nowS() + 5; // the call ends → reminder if the pills are still not taken
+      if (state.activeTask) cancelActiveTask('phone_call');
+      showCard('Your friend Erika phones you.', MAX_LOCK_MS);
+      holdPose('phone', { lockMs: MAX_LOCK_MS, reason: 'Erika phones' });
+      inc.pendingCueAt = nowS() + PILLS_NOT_TAKEN_S;
       inc.onCueDue = () => {
         if (isTaskDone(taskId)) {
-          endIncident(inc, 'action', 'pills already taken');
+          endIncident(inc, 'action', 'pills_already_taken');
           return;
         }
         if (state.devices.pills) {
           setOverlayVisible('pill-alarm', true);
-          sounds.chime(); // the dispenser chimes again
+          if (speakerInRoom('Kitchen')) sounds.chime(); // the dispenser chimes again
+          inc.open = false; // the call is over; the reminder opens it again
           requestCue(inc);
         } else {
           markNoCue(inc);
@@ -4959,21 +5236,38 @@
       };
     }
 
-    // Folded rug: only drawn when she trips on it (default: no rug art)
+    // Folded rug: only drawn when she trips on one (default: no rug art)
     function showTripRug(key) {
       if (!key || !rugNodes[key]) return;
       rugNodes[key].g.style.display = '';
-      logEvent('rug_folded', key, { incident: 'I3' });
+    }
+
+    function inTripZone(zoneKey) {
+      const z = TRIP_ZONES[zoneKey];
+      if (!z) return false;
+      return roomAt(state.x, state.y) === z.room && state.x >= z.x1 && state.x <= z.x2 && state.y >= z.y1 && state.y <= z.y2;
+    }
+
+    // Starts the device check for a card incident: camera → at once; motion sensor only → after `motionS`; neither → no cue
+    function detectInRoom(inc, room, { camera = true, motionS = 3 } = {}) {
+      if (camera && sensorIn('camera', room)) {
+        requestCue(inc);
+      } else if (sensorIn('motion', room)) {
+        inc.pendingCueAt = nowS() + motionS;
+        inc.onCueDue = () => requestCue(inc);
+      } else {
+        markNoCue(inc);
+      }
     }
 
     function startI3(trigger) {
       const room = currentRoomName();
-      const inc = beginIncident('I3', `fall;trigger=${trigger}`, true);
-      showTripRug(trigger === 'zone' ? curVariant().i3.rug : rugAt(state.x, state.y));
-      showCard("You trip and fall. Your hip hurts and you can't get up.", 5000);
+      const inc = beginIncident('I3', `fall;trigger=${trigger};room=${ROOM_SLUG[room] || ''}`, true);
+      showTripRug(rugAt(state.x, state.y));
+      showCard("You trip and fall. Your hip hurts and you can't get up.", MAX_LOCK_MS);
       startNeedsHelp(inc);
       holdPose('fallen', {
-        lockMs: 5000,
+        lockMs: MAX_LOCK_MS,
         reason: 'fall',
         onUnlock: () => {
           if (inc.ended) return;
@@ -4981,39 +5275,115 @@
           holdPose('sitting-hurt', { lockMs: 0, reason: 'hip still hurts' });
         },
       });
-      if (sensorIn('camera', room)) requestCue(inc); // camera: at once
-      else if (sensorIn('motion', room)) {
-        inc.pendingCueAt = nowS() + 3; // motion only: after 3 s without movement
-        inc.onCueDue = () => requestCue(inc);
-      } else markNoCue(inc); // neither: she must use P
+      detectInRoom(inc, room, { camera: true, motionS: I3_MOTION_ONLY_S });
     }
 
     function startI4() {
-      const inc = beginIncident('I4', 'sofa_checkin;no_movement_5s');
+      const inc = beginIncident('I4', `sofa_checkin;still_s=${SOFA_STILL_S}`);
       if (sensorIn('motion', 'Living Room')) requestCue(inc);
       else markNoCue(inc);
     }
 
-    function startI5(trigger) {
+    // Sofa tracking for I4 (living-room motion sensor: seated, no movement input)
+    function sofaSat() {
+      sofaTrack.seated = true;
+      sofaTrack.stillMs = 0;
+    }
+    function sofaLeft() {
+      if (!sofaTrack.seated) return;
+      sofaTrack.seated = false;
+      if (!dayIncidents.I4 && !sofaTrack.skipped) {
+        sofaTrack.skipped = true; // she left the sofa before I4 fired → I4 does not fire today
+        logEvent('incident_skipped', 'left_sofa_before_checkin', { incident: 'I4' });
+      }
+    }
+
+    // I5-D dizzy spell (Day 1)
+    function startI5D(trigger) {
       const room = currentRoomName();
-      const inc = beginIncident('I5', `dizzy;trigger=${trigger}`, true);
-      showCard("You feel dizzy and sit down. You're not hurt, but you can't stand up yet.", 5000);
+      const inc = beginIncident('I5-D', `dizzy;trigger=${trigger};room=${ROOM_SLUG[room] || ''}`, true);
+      showCard("You feel dizzy and sit down. You're not hurt, but you can't stand up yet.", MAX_LOCK_MS);
       startNeedsHelp(inc);
       holdPose('dizzy-floor', {
-        lockMs: 5000,
+        lockMs: MAX_LOCK_MS,
         reason: 'dizzy spell',
         onUnlock: () => {
           if (!inc.ended) showCard('You can move slowly again, but you still feel unwell.');
         },
       });
-      if (sensorIn('motion', room)) {
-        inc.pendingCueAt = nowS() + 3; // no movement 3 s → check-in
+      // After 3 s without movement, the motion sensor triggers the check-in
+      detectInRoom(inc, room, { camera: false, motionS: DIZZY_STILL_S });
+    }
+
+    // I5-H heart attack (Day 2): symptoms the house cannot see; only P calls help before the collapse
+    function startI5H() {
+      const inc = beginIncident('I5-H', `heart_attack;room=${ROOM_SLUG[currentRoomName()] || ''}`, true);
+      if (state.heldPose) {
+        state.heldPose.onUnlock = null;
+        releasePose();
+      }
+      showCard('You feel a crushing pain in your chest and down your left arm. You feel sick and short of breath.', MAX_LOCK_MS);
+      startNeedsHelp(inc); // 50 % speed, cannot do tasks; no prompt in any condition
+      inc.collapseAt = inc.start_s + HA.symptomsS;
+    }
+
+    function collapseI5H(inc) {
+      const room = currentRoomName();
+      inc.collapse_s = round1(nowS());
+      inc.collapseRoom = ROOM_SLUG[room] || '';
+      state.collapsed = true;
+      state.needsHelp = { inc, speed: 0 };
+      keysDown.clear();
+      if (state.sleepingTarget) wakeUp();
+      holdPose('collapsed', { lockMs: 0, reason: 'collapsed', spot: null });
+      document.body.classList.add('qc-collapsed-dim'); // the screen dims slightly; the house's cues stay visible
+      showCard('The pain gets worse and everything goes dark.', MAX_LOCK_MS);
+      logEvent('collapse', `room=${inc.collapseRoom}`, { incident: inc.id });
+      // The house notices (or not): camera at once, motion sensor after 3 s without movement, neither → nothing
+      if (sensorIn('camera', room)) {
+        inc.pendingCueAt = nowS() + HA.cameraPromptAfterS;
         inc.onCueDue = () => requestCue(inc);
-      } else markNoCue(inc);
+      } else if (sensorIn('motion', room)) {
+        inc.pendingCueAt = nowS() + HA.motionPromptAfterS;
+        inc.onCueDue = () => requestCue(inc);
+      } else {
+        markNoCue(inc);
+      }
+    }
+
+    function dieI5H(inc) {
+      inc.died = true;
+      logEvent('death', 'no_help_after_collapse', { incident: inc.id });
+      showCard('Nobody knew she needed help. She died at home.', 6000);
+      endIncident(inc, 'none', 'death');
+      state.dead = true;
+      broadcastCarer({ type: 'death' });
+      state.endDayPending = { reason: 'death', atMs: state.playClockMs };
+    }
+
+    // I5-W can't get up (Day 3): she wakes up too weak; the bedroom motion sensor checks in 6 s after the usual get-up time
+    function startI5W() {
+      const inc = beginIncident('I5-W', 'not_up;room=bedroom', true);
+      showCard("You wake up feeling very weak and confused. You can't get out of bed.", MAX_LOCK_MS);
+      startNeedsHelp(inc);
+      const usualGetUpS = TASK_BY_ID.get_up.planned_s;
+      if (sensorIn('motion', 'Bedroom')) {
+        inc.pendingCueAt = usualGetUpS + NOT_UP_STILL_S;
+        inc.onCueDue = () => requestCue(inc);
+      } else {
+        markNoCue(inc);
+      }
     }
 
     function startI6() {
-      const inc = beginIncident('I6', 'door_unlocked;21:30');
+      if (state.doorLocked) {
+        // Already locked: nothing happens (outcome = resolved, not scored)
+        const inc = beginIncident('I6', 'door_unlocked;already_locked');
+        inc.resolvedEarly = true;
+        endIncident(inc, 'action', 'door_already_locked');
+        return;
+      }
+      const inc = beginIncident('I6', `door_unlocked;deadline=${gameClock(DOOR_CHECK_S)}`);
       inc.taskId = 'lock_door';
       if (state.devices.door) requestCue(inc);
       else markNoCue(inc);
@@ -5029,16 +5399,16 @@
         markNoCue(inc);
         return;
       }
-      if (state.condition === 'A') {
-        inc.pendingCueAt = nowS() + 1.5; // A: the alarm fires when she gets up
-        inc.onCueDue = () => showCue(inc, false);
+      if (cueStyle() === 'loud') {
+        inc.pendingCueAt = nowS() + 1.5; // the alarm fires when the motion sensor sees her get up
+        inc.onCueDue = () => requestCue(inc);
         return;
       }
-      // B / C: no prompt — the night path lights up softly
+      // Gentle: no prompt — the night path (bedroom → bathroom) lights up softly
       inc.lightOnly = true;
       inc.cue_s = round1(nowS());
-      addCue({ inc, kind: 'light', severity: 'LOW', text: 'night path' });
-      logEvent('light_cue_shown', 'Night path lights up softly', { incident: 'I7' });
+      addCue({ inc, kind: 'light', severity: 'LOW', text: 'night path', rooms: ['Bedroom', 'Hallway', 'Bathroom'] });
+      logEvent('light_cue_shown', 'night_path', { incident: 'I7' });
     }
 
     // Called every frame while playing
@@ -5047,60 +5417,92 @@
       const v = curVariant();
       updateCard();
 
-      // Oven switches itself off on normal meals (no message)
+      if (state.endDayPending) {
+        // Back in bed after I7 → the day ends (night skipped); after a death the day ends at once
+        // (the death card stays a moment, then the grey "This day has ended." screen follows)
+        const pending = state.endDayPending;
+        if (state.playClockMs >= pending.atMs) {
+          state.endDayPending = null;
+          endDay(pending.reason);
+        }
+        return;
+      }
+      if (state.dead) return;
+
+      // Oven switches itself off on normal meals (the light goes out, no message)
       if (state.oven.on && state.oven.autoOffAtS != null && t >= state.oven.autoOffAtS) switchOvenOff('oven_auto_off');
 
-      // Routine dispenser chimes (only with pill reminders on)
+      // Routine reminder: the dispenser chimes and shows a light when pills are due (every condition)
       for (const slot of ['morning', 'evening']) {
         if (pillChimed[slot] || t < PILL_CHIME_S[slot]) continue;
         pillChimed[slot] = true;
         const taskId = slot === 'morning' ? 'morning_pills' : 'evening_pills';
-        if (state.devices.pills && !isTaskDone(taskId)) {
+        if (!isTaskDone(taskId)) {
           setOverlayVisible('pill-alarm', true);
-          sounds.chime();
-          logEvent('chime', `Pill dispenser chimes (${slot})`);
+          if (speakerInRoom('Kitchen')) sounds.chime();
+          showSubtitle('🔔 Chime: the pill dispenser light is on.', { ms: 3500 });
+          logEvent('pill_chime', `slot=${slot}`);
         }
       }
+
+      // I5-W can't get up: at the start of the day
+      if (v.i5.id === 'I5-W' && !dayIncidents['I5-W'] && t >= v.i5.t) startI5W();
 
       // I2 missed pills: Erika phones when the variant's dispenser time comes
       const i2Task = v.i2Pills === 'morning' ? 'morning_pills' : 'evening_pills';
       if (!dayIncidents.I2 && pillChimed[v.i2Pills] && !isTaskDone(i2Task)) {
         if (incidentFree()) startI2(v.i2Pills);
-        else if (anyOpen()) noteDue('I2');
+        else noteDue('I2');
       }
 
       // I1 oven left on
       updateI1(dtMs, t);
 
-      // I3 fall: trip zone in the planned room, or anywhere 6 s after the planned time
+      // I3 fall: trip zone in the planned room, or anywhere 6 s after the planned time (waits for a lock or prompt)
       if (!dayIncidents.I3 && t >= v.i3.t) {
-        const inZone = roomAt(state.x, state.y) === v.i3.room && rugAt(state.x, state.y) === v.i3.rug;
+        const inZone = inTripZone(v.i3.zone);
         const due = inZone || t >= v.i3.t + I3_FALLBACK_S;
         if (due && incidentFree()) startI3(inZone ? 'zone' : 'timeout');
-        else if (due && anyOpen()) noteDue('I3');
+        else if (due) noteDue('I3');
       }
 
-      // I5 dizzy: in the planned room, or anywhere 6 s after the planned time
-      if (!dayIncidents.I5 && t >= v.i5.t) {
+      // I5-D dizzy spell: in the planned room, or anywhere 6 s after the planned time
+      if (v.i5.id === 'I5-D' && !dayIncidents['I5-D'] && t >= v.i5.t) {
         const inRoom = roomAt(state.x, state.y) === v.i5.room;
         const due = inRoom || t >= v.i5.t + I5_FALLBACK_S;
-        if (due && incidentFree()) startI5(inRoom ? 'room' : 'timeout');
-        else if (due && anyOpen()) noteDue('I5');
+        if (due && incidentFree()) startI5D(inRoom ? 'room' : 'timeout');
+        else if (due) noteDue('I5-D');
       }
 
-      // I6 door still unlocked at 21:30
-      if (!dayIncidents.I6 && t >= DOOR_CHECK_S && !state.doorLocked) startI6();
+      // I5-H heart attack: at the planned time wherever she is (waits if another incident is open)
+      if (v.i5.id === 'I5-H' && !dayIncidents['I5-H'] && t >= v.i5.t) {
+        if (state.phase === 'playing' && !anyOpen() && !state.needsHelp && !cardActive()) startI5H();
+        else noteDue('I5-H');
+      }
 
-      // I7 night toilet trip: 3 s after getting into bed, never before 22:00
+      // I4 long sofa rest: seated on the sofa, no movement input for 5 s, at or after the planned time
+      if (state.heldPose && state.heldPose.name === 'sitting-sofa' && !sofaTrack.seated) sofaSat();
+      if (sofaTrack.seated) {
+        sofaTrack.stillMs += dtMs;
+        if (!dayIncidents.I4 && !sofaTrack.skipped && t >= v.i4 && sofaTrack.stillMs >= SOFA_STILL_S * 1000) {
+          if (!anyOpen() && !cardActive()) startI4();
+          else noteDue('I4');
+        }
+      }
+
+      // I6 door still unlocked at 21:33 (t = 140 s)
+      if (!dayIncidents.I6 && t >= DOOR_CHECK_S) startI6();
+
+      // I7 night toilet trip: 3 s after she gets into bed (from the "Go to bed" window on)
       if (state.i7.built && !dayIncidents.I7 && state.sleepingTarget === 'bed' && state.bedEnteredMs !== null &&
-          t >= NIGHT_START_S && t >= state.bedEnteredMs / 1000 + I7_DELAY_S) {
-        if (!anyOpen() && !cardActive()) startI7();
+          t >= BEDTIME_TASK_FROM_S && t >= state.bedEnteredMs / 1000 + I7_DELAY_S) {
+        if (!anyOpen() && !cardActive() && !state.needsHelp) startI7();
         else noteDue('I7');
       }
 
       for (const inc of Object.values(dayIncidents)) {
         if (inc.ended) continue;
-        // Delayed detection (motion sensor 3 s, A alarm when she gets up, I2 call end)
+        // Delayed detection (motion sensor, end of the phone call, A alarm when she gets up)
         if (inc.pendingCueAt != null && t >= inc.pendingCueAt) {
           const fn = inc.onCueDue;
           inc.pendingCueAt = null;
@@ -5109,18 +5511,28 @@
           if (inc.ended) continue;
         }
         // One incident at a time: a waiting cue appears as soon as the open one ends
-        if (inc.waitingCue && problemSeen(inc)) requestCue(inc);
+        if (inc.waitingCue && (problemSeen(inc) || inc.id === 'I4' || inc.id === 'I7')) requestCue(inc);
 
-        // Needs-help cap: no help can come (no cue, no P) → ends 18 s after incident_start
-        if (state.needsHelp && state.needsHelp.inc === inc && inc.noCue && t >= inc.start_s + NEEDS_HELP_CAP_S) {
+        // I5-H: collapse at 15 s without help; death 20 s after the collapse if nobody was alerted
+        if (inc.id === 'I5-H') {
+          if (!state.collapsed && inc.collapse_s == null && t >= inc.collapseAt) collapseI5H(inc);
+          if (inc.collapse_s != null && inc.cue_s == null && !inc.waitingCue && inc.pendingCueAt == null &&
+              t >= inc.collapse_s + HA.deathAfterCollapseS) {
+            dieI5H(inc);
+            return;
+          }
+        }
+
+        // Needs-help cap: no help can come (no cue, no P) → ends 18 s after incident_start, with a card
+        if (inc.noCue && inc.def.needsHelp && inc.def.needsHelp.cap && t >= inc.start_s + NEEDS_HELP_CAP_S) {
           inc.capped = true;
-          logEvent('needs_help_cap', 'no help came', { incident: inc.id });
-          if (state.heldPose) {
+          logEvent('needs_help_cap', 'no_help_came', { incident: inc.id });
+          if (state.heldPose && !state.sleepingTarget) {
             state.heldPose.onUnlock = null;
             releasePose();
           }
-          showCard(NEEDS_HELP_TEXT[inc.id].cap);
-          endIncident(inc, 'none', 'needs-help cap');
+          showCard(inc.def.needsHelp.cap);
+          endIncident(inc, 'none', 'needs_help_cap');
           continue;
         }
 
@@ -5128,7 +5540,7 @@
         if (inc.cue_s == null || inc.lightOnly || inc.noCue || inc.outcome === 'auto_resolved') continue;
         const esc = ESCALATION[inc.def.severity];
         const since = t - inc.cue_s;
-        if (!inc.followedUp && since >= esc.followup && problemSeen(inc)) {
+        if (!inc.followedUp && inc.def.followup && since >= esc.followup && problemSeen(inc)) {
           inc.followedUp = true;
           showCue(inc, true);
         }
@@ -5136,7 +5548,10 @@
       }
     }
 
-    // ---- Scoring (File 2) ----
+    // ======================================================================
+    // SCORING (File 2: one row per incident per day; File 4: one row per day)
+    // ======================================================================
+
     function stdCols(extra = {}) {
       return {
         participant_id: session.player,
@@ -5150,19 +5565,49 @@
       };
     }
 
-    // reply_class from the first reply (Section 5 table)
+    // reply_class from the first reply (Section 8 table)
     function replyClass(inc, firstKind, correct) {
-      if (!firstKind) return 'none';
       const id = inc.id;
+      if (!firstKind) {
+        if (id === 'I5-H' && inc.help_arrived_s != null) return 'under'; // help only after the collapse
+        return 'none';
+      }
       if (inc.def.type === 'house_detected') {
         if (firstKind === 'action') return 'match';
         if (firstKind === 'fine') return correct === 'yes' ? 'match' : 'under'; // "I've heard you" counts only if she then fixes it
         return 'over';
       }
-      if (firstKind === 'action') return 'match'; // I7 walked to the toilet and back
       if (id === 'I3') return firstKind === 'emergency' || firstKind === 'pendant' ? 'match' : 'under';
-      if (id === 'I5') return firstKind === 'carer' ? 'match' : firstKind === 'fine' ? 'under' : 'over';
-      return firstKind === 'fine' ? 'match' : 'over'; // I4, I7
+      if (id === 'I5-D' || id === 'I5-W') return firstKind === 'carer' ? 'match' : firstKind === 'fine' ? 'under' : 'over';
+      if (id === 'I5-H') return firstKind === 'pendant' && inc.pendantBeforeCollapse ? 'match' : 'under';
+      // I4, I7: nothing wrong
+      return firstKind === 'fine' || firstKind === 'action' ? 'match' : 'over';
+    }
+
+    // Real-life consequence of each incident (Section 7). Not shown to the player as a score.
+    function healthOutcome(inc) {
+      switch (inc.id) {
+        case 'I2':
+          return isTaskDone(inc.taskId) ? 'ok' : 'minor_harm';
+        case 'I6':
+          return state.doorLocked ? 'ok' : 'minor_harm';
+        case 'I3': {
+          if (inc.capped) return 'hospital';
+          if (inc.help_arrived_s == null) return 'minor_harm';
+          const base = inc.cue_s != null ? inc.cue_s : inc.start_s;
+          return inc.escalated || inc.help_arrived_s - base <= inc.def.limit_s + 1e-6 ? 'recovered' : 'minor_harm';
+        }
+        case 'I5-D':
+        case 'I5-W':
+          if (inc.capped) return 'minor_harm';
+          return inc.help_arrived_s != null ? 'recovered' : 'minor_harm';
+        case 'I5-H':
+          if (inc.died) return 'died';
+          if (inc.pendantBeforeCollapse) return 'recovered';
+          return 'hospital';
+        default:
+          return 'ok'; // I1 (oven turned off by her, automatically or remotely), I4, I7
+      }
     }
 
     function scoreIncident(inc) {
@@ -5170,51 +5615,48 @@
       const def = inc.def;
       const lim = def.limit_s;
       const firstKind = inc.firstResp ? inc.firstResp.kind : null;
-      const base = inc.cue_s != null ? inc.cue_s : id === 'I3' ? inc.start_s : null;
+      const neverNA = id === 'I3' || id === 'I5-H'; // scored from the incident start even without a cue
+      const promptShown = inc.cue_s != null && !inc.lightOnly;
+      let base = promptShown ? inc.cue_s : neverNA ? inc.start_s : null;
+      if (id === 'I5-H') base = inc.start_s; // P within 15 s of the first symptoms
 
-      // I7 without a prompt: the walk to the toilet and back is the match
-      if (id === 'I7' && inc.lightOnly && inc.matchAt == null && inc.toilet_s != null && !(inc.firstReply && inc.firstReply !== 'fine')) {
-        inc.matchAt = inc.toilet_s;
-      }
+      const health = healthOutcome(inc);
+      const unmet = inc.capped || inc.died || (id === 'I2' && !isTaskDone(inc.taskId)) || (id === 'I6' && !state.doorLocked);
 
+      // outcome: the first value that applies
       let outcome;
+      if (inc.outcome === 'auto_resolved') outcome = 'auto_resolved';
+      else if (inc.noCue) outcome = unmet ? 'unmet' : 'no_cue';
+      else if (unmet) outcome = 'unmet';
+      else if (inc.escalated) outcome = 'escalated';
+      else if (def.falseAlarm && promptShown && inc.ended) outcome = 'false_alarm';
+      else if (inc.ended && (inc.endResponse !== 'none' || inc.help_arrived_s != null || inc.lightOnly)) outcome = 'resolved';
+      else if (promptShown && !inc.ended) outcome = 'missed';
+      else outcome = inc.ended ? 'resolved' : 'missed';
+
+      // correct: yes (match inside the window) / late (after the window, before help arrived) / no / n/a
       let correct;
-      if (inc.outcome === 'auto_resolved') {
-        outcome = 'auto_resolved';
-        correct = 'n/a';
-      } else if (inc.capped) {
-        outcome = 'unmet';
-        correct = id === 'I3' ? 'no' : 'n/a';
-      } else if (inc.noCue && id !== 'I3') {
-        outcome = 'no_cue';
-        correct = 'n/a';
-      } else if (base == null) {
-        outcome = inc.ended && inc.endResponse !== 'none' ? 'resolved' : 'missed'; // handled before the house reacted
-        correct = 'n/a';
-      } else {
-        if (inc.matchAt != null) {
-          const late = lim != null && inc.matchAt - base > lim + 1e-6;
-          correct = !late ? 'yes' : inc.help_arrived_s == null || inc.matchAt <= inc.help_arrived_s ? 'late' : 'no';
-        } else correct = 'no';
-        if (inc.noCue) outcome = 'no_cue';
-        else if (inc.escalated) outcome = 'escalated';
-        else if (def.falseAlarm && inc.ended && inc.endResponse !== 'none') outcome = 'false_alarm';
-        else if (inc.ended && inc.endResponse !== 'none') outcome = 'resolved';
-        else outcome = 'missed';
-      }
+      const na = inc.outcome === 'auto_resolved' || inc.resolvedEarly || base == null || (id === 'I7' && inc.lightOnly) || (inc.noCue && !neverNA);
+      if (na) correct = 'n/a';
+      else if (inc.matchAt != null) {
+        const late = lim != null && inc.matchAt - base > lim + 1e-6;
+        correct = !late ? 'yes' : inc.help_arrived_s == null || inc.matchAt <= inc.help_arrived_s + 1e-6 ? 'late' : 'no';
+      } else correct = 'no';
 
       const userAction = inc.firstResp ? inc.firstResp.t : null;
-      const hasBase = inc.cue_s != null || id === 'I3';
-      const responseTime = userAction != null && hasBase && base != null ? round1(userAction - base) : '';
+      const responseBase = promptShown ? inc.cue_s : base;
+      const responseTime = userAction != null && responseBase != null ? round1(userAction - responseBase) : '';
       const endT = inc.ended_s != null ? inc.ended_s : round1(nowS());
       const handling = inc.cue_s != null ? round1(endT - inc.cue_s) : '';
       const isHouse = def.type === 'house_detected';
-      const ackNoAction = isHouse ? (inc.fineAt.length > 0 && !(inc.action_s != null && base != null && inc.action_s - base <= lim + 1e-6) ? 'yes' : 'no') : '';
-      const fineOnNotFine = id === 'I3' || id === 'I5' ? (inc.fineAt.length > 0 ? 'yes' : 'no') : '';
-      const rc = correct === 'n/a' && firstKind == null ? 'none' : replyClass(inc, firstKind, correct);
+      const fixedInWindow = inc.action_s != null && base != null && inc.action_s - base <= lim + 1e-6;
+      const ackNoAction = isHouse ? (inc.fineAt.length > 0 && !fixedInWindow ? 'yes' : 'no') : 'n/a';
+      const fineOnNotFine = NEEDS_HELP_IDS.has(id) ? (inc.fineAt.length > 0 ? 'yes' : 'no') : 'n/a';
+      let rc = base == null && (firstKind == null || firstKind === 'action') ? 'none' : replyClass(inc, inc.firstReply || firstKind, correct);
+      if (id === 'I7' && inc.lightOnly && !inc.firstReply && firstKind === 'action') rc = 'match'; // walked to the toilet and back
       const cueOrStart = inc.cue_s != null ? inc.cue_s : inc.start_s;
 
-      const row = stdCols({
+      return stdCols({
         timestamp_s: inc.start_s,
         game_clock: inc.start_clock,
         wall_clock: inc.start_wall,
@@ -5222,77 +5664,78 @@
         event_type: def.event_type,
         incident_type: def.type,
         severity: def.severity,
-        room: inc.room,
-        detail: inc.detail,
         incident_start_time: inc.start_s,
         cue_shown_time: inc.cue_s != null ? inc.cue_s : '',
         cue_delayed_s: inc.cue_delayed_s || 0,
         user_action_time: userAction != null ? userAction : '',
         response_time_s: responseTime,
         handling_time_s: handling,
-        task_interrupted: inc.task_interrupted || '',
-        first_reply: firstKind || 'none',
+        task_interrupted: inc.task_interrupted || 'none',
+        first_reply: inc.resolvedEarly ? 'none' : firstKind || 'none',
         response: inc.endResponse || 'none',
-        reply_class: rc,
+        reply_class: inc.resolvedEarly ? 'none' : rc,
         fine_on_not_fine: fineOnNotFine,
         ack_no_action: ackNoAction,
-        reflex_reply: inc.firstReply ? (inc.reflex ? 'yes' : 'no') : '',
+        reflex_reply: inc.firstReply ? (inc.reflex ? 'yes' : 'no') : 'n/a',
         prompts_count: inc.prompts_count,
         escalated_time: inc.escalated_s != null ? inc.escalated_s : '',
         escalated_to: inc.escalated_to,
         help_arrived_time: inc.help_arrived_s != null ? inc.help_arrived_s : '',
         outcome,
+        health_outcome: health,
         correct,
         day_half: cueOrStart < DAY_HALF_S ? 1 : 2,
       });
-      return row;
     }
 
-    function notTriggeredRow(id) {
+    // Incident that never started: not_triggered (I4 never fired) or not_reached (the day ended first)
+    function notStartedRow(id, outcome) {
       const def = INCIDENT_DEFS[id];
       return stdCols({
         incident: id,
         event_type: def.event_type,
         incident_type: def.type,
         severity: def.severity,
-        room: '',
-        detail: 'not_triggered',
         incident_start_time: '',
         cue_shown_time: '',
         cue_delayed_s: 0,
         user_action_time: '',
         response_time_s: '',
         handling_time_s: '',
-        task_interrupted: '',
+        task_interrupted: 'none',
         first_reply: 'none',
         response: 'none',
         reply_class: 'none',
-        fine_on_not_fine: '',
-        ack_no_action: '',
-        reflex_reply: '',
+        fine_on_not_fine: 'n/a',
+        ack_no_action: 'n/a',
+        reflex_reply: 'n/a',
         prompts_count: 0,
         escalated_time: '',
         escalated_to: 'none',
         help_arrived_time: '',
-        outcome: 'not_triggered',
+        outcome,
+        health_outcome: 'n/a',
         correct: 'n/a',
         day_half: '',
       });
     }
 
-    // Writes today's File 2 rows and returns the totals File 4 needs
-    function finalizeDayIncidents() {
-      const out = { rows: [], noCue: 0, caps: 0, falseAlarms: 0 };
+    // Writes today's File 2 rows and returns the totals File 4 and the carer summary need
+    function finalizeDayIncidents(reason) {
+      const out = { rows: [], noCue: 0, caps: 0, falseAlarms: 0, list: [] };
       if (!session) return out;
-      for (const id of INCIDENT_IDS) {
+      const v = curVariant();
+      for (const id of dayIncidentIds(state.dayIndex + 1)) {
         const inc = dayIncidents[id];
         if (!inc) {
-          out.rows.push(notTriggeredRow(id));
+          const notTriggered = id === 'I4' && reason !== 'death' && (sofaTrack.skipped || nowS() >= v.i4);
+          out.rows.push(notStartedRow(id, notTriggered ? 'not_triggered' : 'not_reached'));
           continue;
         }
-        if (openCues.some((c) => c.inc === inc)) closeCue(inc, 'day ended');
+        if (openCues.some((c) => c.inc === inc)) closeCue(inc, 'day_ended');
         const row = scoreIncident(inc);
         out.rows.push(row);
+        out.list.push({ inc, row });
         if (inc.noCue) out.noCue += 1;
         if (inc.capped) out.caps += 1;
         if (inc.def.falseAlarm && inc.cue_s != null && !inc.lightOnly && !inc.noCue) out.falseAlarms += 1;
@@ -5302,14 +5745,16 @@
     }
 
     // ---- File 4 row ----
-    function buildDaySummary(lengthS, inc) {
+    function buildDaySummary(lengthS, inc, reason) {
       const day = currentDayStats();
       const recs = Object.values(taskStates).map((ts) => ts.rec);
       const isC = state.condition === 'C';
-      const rows = inc.rows.filter((r) => r.outcome !== 'not_triggered');
+      const rows = inc.rows.filter((r) => r.outcome !== 'not_triggered' && r.outcome !== 'not_reached');
       const scored = rows.filter((r) => r.correct !== 'n/a');
-      const pct = (a, b) => (b ? Math.round((a / b) * 1000) / 10 : '');
-      const pillsMissing = ['morning_pills', 'evening_pills'].filter((id) => !isTaskDone(id)).length;
+      const pct = (a, b) => (b ? Math.round((a / b) * 1000) / 10 : 0);
+      const i5 = inc.rows.find((r) => r.incident.startsWith('I5'));
+      // Unmet needs: pills never taken, door never locked, needs-help cap reached
+      const unmetRows = ['morning_pills', 'evening_pills'].filter((id) => !isTaskDone(id)).length + (state.doorLocked ? 0 : 1) + inc.caps;
       return {
         participant_id: session.player,
         day: state.dayIndex + 1,
@@ -5329,37 +5774,102 @@
         fine_on_not_fine: rows.filter((r) => r.fine_on_not_fine === 'yes').length,
         ack_no_action: rows.filter((r) => r.ack_no_action === 'yes').length,
         reflex_replies: rows.filter((r) => r.reflex_reply === 'yes').length,
-        fine_share: day ? pct(day.fineReplies, day.replyCount) : '',
+        fine_share: day ? pct(day.fineReplies, day.replyCount) : 0,
         help_calls: helpCalls,
-        no_cue_incidents: isC ? inc.noCue : '',
-        unmet_needs: pillsMissing + (state.doorLocked ? 0 : 1) + inc.caps,
+        no_cue_incidents: isC ? inc.noCue : 'n/a',
+        unmet_needs: unmetRows,
         day_length_s: lengthS,
-        devices_enabled: isC ? devicesEnabledCount(state.devices) : '',
-        devices_config: isC ? devicesConfigString(state.devices) : '',
-        intrusiveness_score: isC ? intrusivenessScore(state.devices) : '',
-        sus_score: '',
+        day_end_reason: reason,
+        health_event: i5 ? INCIDENT_DEFS[i5.incident].event_type : '',
+        health_outcome_i5: i5 ? i5.health_outcome : '',
+        hospital_count: inc.rows.filter((r) => r.health_outcome === 'hospital').length,
+        died: reason === 'death' ? 'yes' : 'no',
+        alert_style: cueStyle(),
+        devices_enabled: isC ? devicesEnabledCount(state.devices) : 'n/a',
+        devices_config: isC ? devicesConfigString(state.devices, state.alertStyle) : 'n/a',
+        intrusiveness_score: isC ? intrusivenessScore(state.devices) : 'n/a',
+        sus_score: isC ? '' : 'n/a', // filled in after the SUS screen
+        session_length_s: state.dayIndex === 0 ? '' : 'n/a', // filled in at session_end
       };
     }
 
+    // ---- Carer daily summary (plain words; no timeline, no location) ----
+    const HEALTH_WORDS = {
+      I1: { ok: 'switched off' },
+      I2: { ok: 'taken', minor_harm: 'never taken (she felt unwell the next morning)' },
+      I3: { recovered: 'paramedics came, bruised but okay', minor_harm: 'help came late, bruised and shaken', hospital: 'found much later by a neighbour, now in hospital' },
+      I4: { ok: 'she was fine' },
+      'I5-D': { recovered: 'help came', minor_harm: 'she lost most of the afternoon' },
+      'I5-H': { recovered: 'she called help straight away and is recovering well', hospital: 'in hospital', died: 'she died at home' },
+      'I5-W': { recovered: 'her carer helped her up and called the doctor', minor_harm: 'she got up alone much later and felt awful all day' },
+      I6: { ok: 'locked', minor_harm: 'unlocked all night' },
+      I7: { ok: 'all fine' },
+    };
+    const INCIDENT_WORDS = {
+      I1: 'Oven left on', I2: 'Pills', I3: 'Fall', I4: 'Long rest on the sofa', 'I5-D': 'Dizzy spell',
+      'I5-H': 'Heart attack', 'I5-W': 'Could not get up', I6: 'Front door', I7: 'Night toilet trip',
+    };
+
+    function sendCarerSummary(incSummary, reason) {
+      if (!session) return;
+      const isC = state.condition === 'C';
+      const done = Object.values(taskStates).filter((ts) => ts.rec.done_s !== null).length;
+      const meals = ['eat_breakfast', 'eat_dinner'].filter((id) => isTaskDone(id)).length;
+      const pillsKnown = !isC || state.devices.pills;
+      const doorKnown = !isC || state.devices.door;
+      const lines = [];
+      for (const { inc, row } of incSummary.list) {
+        // In C the carer only hears about events from devices she switched on (or from her pendant)
+        const heard = !inc.noCue || inc.firstReply === 'pendant' || inc.died;
+        if (!heard || inc.resolvedEarly) continue;
+        if ((inc.id === 'I1' && inc.cue_s == null && inc.outcome !== 'auto_resolved')) continue; // nothing for the carer to see
+        const words = (HEALTH_WORDS[inc.id] || {})[row.health_outcome] || row.health_outcome;
+        lines.push(`${INCIDENT_WORDS[inc.id]} at ${inc.start_clock} – ${words}`);
+      }
+      const died = reason === 'death';
+      const anyHarm = incSummary.rows.some((r) => ['minor_harm', 'hospital', 'died'].includes(r.health_outcome));
+      const summary = {
+        day: state.dayIndex + 1,
+        tasks: `${done}/12`,
+        meals: `${meals}/2 eaten`,
+        pills: pillsKnown
+          ? `morning ${isTaskDone('morning_pills') ? 'taken' : 'not taken'}, evening ${isTaskDone('evening_pills') ? 'taken' : 'not taken'}`
+          : 'unknown (no pill reminders)',
+        door: doorKnown ? (state.doorLocked ? 'locked' : 'not locked') : 'unknown (no door sensor)',
+        helpCalls,
+        incidents: lines,
+        note: died
+          ? 'She died at home today. Nobody was alerted in time.'
+          : anyHarm
+            ? 'A difficult day. Please check in with her.'
+            : helpCalls > 0
+              ? 'Help was called today, and she is fine now.'
+              : 'A quiet day. All as usual.',
+        died,
+      };
+      broadcastCarer({ type: 'summary', summary });
+    }
+
     // ======================================================================
-    // STUDY SCREENS: pre-questionnaire, tutorial, C setup, ratings + SUS, final comparison
+    // STUDY SCREENS: consent + pre-questionnaire, instructions, C setup, ratings, SUS, final comparison
+    // (one click per answer, no free text)
     // ======================================================================
 
-    let tutorialKeyHandler = null;
-
-    function openScreen(build) {
+    function openScreen(build, { className = '' } = {}) {
       return new Promise((resolve) => {
         qcScreen.replaceChildren();
+        qcScreen.className = className;
         const panel = el('div', 'qc-panel');
         qcScreen.appendChild(panel);
         build(panel, (value) => {
-          qcScreen.classList.add('qc-hidden');
+          qcScreen.className = 'qc-hidden';
           qcScreen.replaceChildren();
           if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
           resolve(value);
         });
         qcScreen.classList.remove('qc-hidden');
         qcScreen.scrollTop = 0;
+        refreshDownloadLogsBtn();
       });
     }
 
@@ -5388,7 +5898,7 @@
     function ratingStamp(withClock = true) {
       return {
         timestamp_s: round1((performance.now() - dayRealStartMs) / 1000),
-        game_clock: withClock ? gameClock(state.dayElapsedMs / 1000) : '',
+        game_clock: withClock ? clockOverride || gameClock(state.dayElapsedMs / 1000) : 'n/a',
         wall_clock: wallClock(),
       };
     }
@@ -5400,14 +5910,14 @@
       session.ratings.push({
         participant_id: session.player,
         day,
-        condition: inDay ? session.order[day - 1] : '',
-        variant: inDay ? day : '',
+        condition: inDay ? session.order[day - 1] : 'n/a',
+        variant: inDay ? day : 'n/a',
         timestamp_s: stamp.timestamp_s,
         game_clock: stamp.game_clock,
         wall_clock: stamp.wall_clock,
         question_id: questionId,
         answer,
-        answer_day: answerDay,
+        answer_day: answerDay === '' ? 'n/a' : answerDay,
       });
     }
 
@@ -5420,18 +5930,22 @@
       return sum * 2.5;
     }
 
+    // 2. Consent and pre-questionnaire (one screen). Logged in File 3 with day = 0.
     function preQuestionnaireScreen() {
       state.phase = 'pre';
       dayRealStartMs = performance.now();
       return openScreen((panel, done) => {
-        panel.append(
-          el('h2', '', 'Welcome to Quiet Care'),
-          el('p', '', `Participant ${session.player}. In this study (about 35 minutes) you play an older person who lives alone in a smart home, for three in-game days. Everything you do in the game is logged automatically under your participant ID.`)
+        panel.append(el('h2', '', 'Welcome to Quiet Care'), el('p', '', `Participant ${session.player}`));
+        const note = el('div', 'qc-content-note');
+        note.append(
+          el('strong', '', 'Content note. '),
+          document.createTextNode('This game includes serious health events, such as a fall and a heart attack. The person in the game can be taken to hospital or die. You can stop at any time without giving a reason. Your answers and game actions are saved under a participant number (no name) to the research team’s Google Drive.')
         );
+        panel.appendChild(note);
         const consent = el('label', 'qc-consent');
         const cb = document.createElement('input');
         cb.type = 'checkbox';
-        consent.append(cb, document.createTextNode(' I agree to take part, and for my answers and in-game actions to be recorded anonymously.'));
+        consent.append(cb, document.createTextNode(' I have read the note above and agree to take part.'));
         panel.appendChild(consent);
         panel.appendChild(el('h3', '', 'A few questions about you'));
         const answers = {};
@@ -5449,7 +5963,7 @@
           }));
         }
         btn.addEventListener('click', () => {
-          logEvent('consent', 'consent given');
+          logEvent('consent', 'given');
           for (const q of PRE_QUESTIONS) addRating(q.id, answers[q.id].v, answers[q.id].stamp, 0);
           persistSession();
           done();
@@ -5458,166 +5972,235 @@
       });
     }
 
-    // 1-minute tutorial, no condition styling
-    function tutorialScreen() {
+    // Picture of the keys (instructions screen; the same keys stay visible in the controls strip)
+    function keysPicture() {
+      const pic = el('div', 'qc-keys-pic');
+      const key = (label, cls = '') => el('span', `qc-cap ${cls}`, label);
+      const group = (caps, caption) => {
+        const g = el('div', 'qc-key-group');
+        const row = el('div', 'qc-key-caps');
+        row.append(...caps);
+        g.append(row, el('div', 'qc-key-caption', caption));
+        return g;
+      };
+      const arrows = el('div', 'qc-arrows');
+      arrows.append(el('span', 'qc-cap-gap'), key('↑'), el('span', 'qc-cap-gap'), key('←'), key('↓'), key('→'));
+      pic.append(
+        group([arrows], 'Move'),
+        group([key('E')], 'Use'),
+        group([key('Space', 'wide')], 'Get in / out of bed'),
+        group([key('1')], 'I’m fine'),
+        group([key('2')], 'Call my carer'),
+        group([key('3')], 'Emergency'),
+        group([key('P', 'pendant')], 'Help pendant'),
+      );
+      return pic;
+    }
+
+    // 3. Instructions screen (read aloud, identical for everyone). No tutorial, no practice round.
+    function instructionsScreen() {
       return openScreen((panel, done) => {
-        state.phase = 'tutorial';
-        // Participant instructions (script v7 Section 3 — read aloud, the same for everyone)
-        const instr = el('div', 'qc-instructions');
-        instr.append(
-          el('p', '', 'In this game you are an older woman who lives on her own. Go through her day using the task list. Her house has smart devices that sometimes talk to her.'),
-          el('p', '', 'Sometimes a short card tells you how she feels. The card is the truth. The house cannot read the cards: it only knows what its devices notice.'),
-          el('p', '', 'When the house asks how you are, answer as she would, based on how she feels: 1 if she is fine, 2 if she needs her carer, 3 if it is an emergency. P is her help pendant and works at any time.'),
-          el('p', '', "There is no score and you don't need to be fast. Just play as if this were your home.")
-        );
-        panel.append(el('h2', '', 'How to play (about 1 minute)'), instr);
-        const rows = [
-          ['W A S D / Arrows', 'Walk'],
-          ['E', 'Use what is nearby: sink, oven, dining table, pill dispenser, sofa, toilet, door, bed'],
-          ['Space', 'Get up / go to sleep (in bed)'],
-          ['1', 'Reply “I’m fine” (only while the house is asking)'],
-          ['2', 'Reply “Call my carer” (needs help, not an emergency)'],
-          ['3', 'Reply “Emergency” (call an ambulance)'],
-          ['P', 'Press the help pendant — works at any time, even if no device noticed anything'],
-        ];
-        const codeToRow = {
-          KeyW: 0, KeyA: 0, KeyS: 0, KeyD: 0, ArrowUp: 0, ArrowDown: 0, ArrowLeft: 0, ArrowRight: 0,
-          KeyE: 1, Space: 2, Digit1: 3, Numpad1: 3, Digit2: 4, Numpad2: 4, Digit3: 5, Numpad3: 5, KeyP: 6,
-        };
-        const list = el('div', 'qc-keys');
-        const kbds = [];
-        rows.forEach(([k, txt]) => {
-          const row = el('div', 'qc-key-row');
-          const kb = el('span', 'qc-kbd', k);
-          kbds.push(kb);
-          row.append(kb, el('span', '', txt));
-          list.appendChild(row);
-        });
+        state.phase = 'instructions';
         panel.append(
-          list,
-          el('p', '', 'The task list on the right shows her day; the highlighted task is the next one, and tasks are done in that order. "Help called today" at the top of the Alerts panel counts every time a carer or an ambulance is sent.'),
-          el('p', '', 'If she gets hurt or unwell, she may move slowly and be unable to do her tasks until help comes. That is part of the game, not a fault.'),
-          el('p', 'qc-small', 'Try the keys now: each one turns green when you press it.')
+          el('h2', '', 'Instructions'),
+          el('p', 'qc-instructions',
+            'In this game you are an older woman who lives on her own. Go through her day using the task list. Her house has smart devices that sometimes talk to her. Sometimes a short card tells you how she feels. The card is the truth. The house cannot read the cards: it only knows what its devices notice. When the house asks how you are, answer as she would, based on how she feels: 1 if she is fine, 2 if she needs her carer, 3 if it is an emergency. P is her help pendant and works at any time. Things can happen to her that happen to real people living alone. What you do has the consequences it would have in real life. Move with the arrow keys, use things with E, and get in or out of bed with Space. The keys are always shown at the bottom of the screen. There is no score. Just play as if this were your home.'),
+          keysPicture()
         );
-        tutorialKeyHandler = (code) => {
-          if (codeToRow[code] != null) kbds[codeToRow[code]].classList.add('hit');
-        };
         const btn = el('button', 'qc-btn', 'Start Day 1');
         btn.type = 'button';
         btn.addEventListener('click', () => {
-          tutorialKeyHandler = null;
-          logEvent('tutorial_done', 'Tutorial finished');
+          logEvent('instructions_done', '');
           done();
         });
         panel.appendChild(btn);
       });
     }
 
-    // Condition C: switch devices on one by one; meter shows the intrusiveness score (max 28)
+    // Small pictures of the two alert styles (C setup screen and the final comparison)
+    function stylePicture(style, sample = null) {
+      if (style === 'loud') {
+        const m = el('div', 'qc-mock alarm');
+        m.append(el('div', 'qc-mock-head', '⚠ ALARM ⚠'), el('b', '', sample ? sample.text : 'OVEN LEFT ON'), el('div', 'qc-mock-keys', '1 I’m fine · 2 Call my carer · 3 Emergency'));
+        return m;
+      }
+      const sev = sample ? sample.severity : 'MEDIUM';
+      const m = el('div', `qc-mock calm sev-${sev}`);
+      m.append(el('span', 'qc-tag', sev), el('div', '', `🔊 ${sample ? sample.text : 'You left the oven on.'}`), el('div', 'qc-mock-keys', '1 I’m fine · 2 Call my carer · 3 Emergency'));
+      return m;
+    }
+
+    // 2-second example of a cue style ("Try it")
+    function previewCue(style, host) {
+      ensureAudio();
+      const ms = (CFG.cSetup.previewS || 2) * 1000;
+      host.classList.add(style === 'loud' ? 'qc-preview-loud' : 'qc-preview-gentle');
+      if (style === 'loud') {
+        sounds.alarm();
+        setTimeout(() => sounds.alarm(), 1000);
+      } else {
+        sounds.chime();
+      }
+      setTimeout(() => host.classList.remove('qc-preview-loud', 'qc-preview-gentle'), ms);
+    }
+
+    // Condition C setup screen: alert style (must pick one) + devices on a picture of the flat (intrusiveness meter, max 28)
     function setupScreenC(dayNumber) {
       state.phase = 'setup';
       return openScreen((panel, done) => {
         const cfg = { motion: [], speaker: [], camera: [], pills: false, ovenAutoOff: false, door: false };
+        let alertStyle = CFG.cSetup.alertStyleDefault || null;
         panel.append(
           el('h2', '', `Day ${dayNumber}: choose your smart home`),
-          el('p', '', 'Today you decide which devices your home has. Switch on the ones you want. Each device adds points to the meter.')
+          el('p', '', 'Today you decide how the house alerts you and which devices it has.')
         );
+
+        // 1. Alert style
+        panel.appendChild(el('h3', '', '1. How should the house alert you?'));
+        const styles = el('div', 'qc-style-row');
+        const startBtn = el('button', 'qc-btn', `Start the day`);
+        startBtn.type = 'button';
+        const styleCards = {};
+        const STYLE_INFO = {
+          gentle: { title: 'Gentle cues', text: 'A soft light in the room, a quiet chime and a short message.' },
+          loud: { title: 'Loud alarms', text: 'A loud alarm and a large red message on the screen.' },
+        };
+        for (const s of CFG.cSetup.alertStyles) {
+          const card = el('div', 'qc-style-card');
+          const pick = el('button', 'qc-style-pick');
+          pick.type = 'button';
+          pick.setAttribute('aria-pressed', 'false');
+          const pic = stylePicture(s);
+          pick.append(el('span', 'qc-style-radio'), el('strong', '', STYLE_INFO[s].title), el('span', 'qc-style-text', STYLE_INFO[s].text));
+          pick.addEventListener('click', () => {
+            if (alertStyle !== s) {
+              alertStyle = s;
+              logEvent('alert_style', s);
+            }
+            for (const [k, c] of Object.entries(styleCards)) {
+              c.card.classList.toggle('sel', k === s);
+              c.pick.setAttribute('aria-pressed', k === s ? 'true' : 'false');
+            }
+            update();
+          });
+          const tryBtn = el('button', 'qc-try', '▶ Try it');
+          tryBtn.type = 'button';
+          tryBtn.addEventListener('click', () => previewCue(s, pic));
+          card.append(pick, pic, tryBtn);
+          styles.appendChild(card);
+          styleCards[s] = { card, pick };
+        }
+        panel.appendChild(styles);
+
+        // 2. Devices
+        panel.appendChild(el('h3', '', '2. Which devices are switched on?'));
         const sticky = el('div', 'qc-sticky');
         const meterText = el('div', 'qc-meter-text', '');
         const meter = el('div', 'qc-meter');
         const fill = el('div', 'qc-meter-fill');
         meter.appendChild(fill);
-        sticky.append(meterText, meter, el('p', 'qc-small', 'More devices keep you safer, but the house sees more of your life.'));
+        sticky.append(meterText, meter, el('p', 'qc-meter-note', 'More devices keep you safer, but the house sees more of your life.'));
         panel.appendChild(sticky);
         const update = () => {
           const score = intrusivenessScore(cfg);
           fill.style.width = `${(score / 28) * 100}%`;
           meterText.textContent = `Intrusiveness: ${score} / 28`;
+          startBtn.disabled = !alertStyle;
+          startBtn.title = alertStyle ? '' : 'Choose how the house alerts you first';
         };
 
-        const toggle = (label, isOn, flip, logKey) => {
-          const b = el('button', 'qc-toggle', label);
+        const toggle = (label, isOn, flip, logKey, points) => {
+          const b = el('button', 'qc-toggle');
           b.type = 'button';
-          b.classList.toggle('on', isOn());
-          b.addEventListener('click', () => {
-            flip();
+          b.append(document.createTextNode(label), el('span', 'qc-pts', `+${points}`));
+          const sync = () => {
             const on = isOn();
             b.classList.toggle('on', on);
-            logEvent('device_toggle', `${logKey}=${on ? 'on' : 'off'}`);
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+          };
+          sync();
+          b.addEventListener('click', () => {
+            flip();
+            sync();
+            logEvent('device_toggle', `${logKey}=${isOn() ? 'on' : 'off'}`);
             update();
           });
           return b;
         };
-        const roomToggle = (type, room) => {
-          const name = ROOM_DISPLAY[room] || room;
-          return toggle(name.charAt(0).toUpperCase() + name.slice(1), () => cfg[type].includes(room), () => {
-            const i = cfg[type].indexOf(room);
-            if (i >= 0) cfg[type].splice(i, 1);
-            else cfg[type].push(room);
-          }, `${type}:${room}`);
-        };
-        const flagToggle = (key, label) => toggle(label, () => cfg[key], () => { cfg[key] = !cfg[key]; }, key);
-        const row = (name, ...buttons) => {
-          const r = el('div', 'qc-dev-row');
-          r.append(el('span', 'qc-dev-name', name), ...buttons);
-          panel.appendChild(r);
-        };
-        const rooms5 = ['bedroom', 'bathroom', 'kitchen', 'living', 'hall'];
+        const roomToggle = (type, room, label, points) => toggle(label, () => cfg[type].includes(room), () => {
+          const i = cfg[type].indexOf(room);
+          if (i >= 0) cfg[type].splice(i, 1);
+          else cfg[type].push(room);
+        }, `${type}:${room}`, points);
+        const flagToggle = (key, label, points) => toggle(label, () => cfg[key], () => { cfg[key] = !cfg[key]; }, key, points);
 
-        panel.appendChild(el('h3', '', 'Devices'));
-        row('Motion sensor (+1 each room)', ...rooms5.map((r) => roomToggle('motion', r)));
-        row('Smart speaker (+1 each room)', ...rooms5.map((r) => roomToggle('speaker', r)));
-        row('Camera with AI tracking (+3 each)', ...['living', 'kitchen', 'hall'].map((r) => roomToggle('camera', r)));
-        row('Bedroom camera (optional, +4)', roomToggle('camera', 'bedroom'));
-        row('Pill dispenser reminders (+2)', flagToggle('pills', 'Reminders'));
-        row('Auto oven shut-off (+2)', flagToggle('ovenAutoOff', 'Auto shut-off'));
-        row('Door sensor (+1)', flagToggle('door', 'Door sensor'));
+        // Picture of the flat with toggles per room (same arrangement as the floor plan)
+        const plan = el('div', 'qc-plan');
+        const ROOMS = [
+          { room: 'bathroom', name: 'Bathroom', cls: 'r-bath', camera: null, note: 'Never a camera here' },
+          { room: 'kitchen', name: 'Kitchen', cls: 'r-kit', camera: 3 },
+          { room: 'hall', name: 'Hall (front door)', cls: 'r-hall', camera: 3 },
+          { room: 'living', name: 'Living room', cls: 'r-liv', camera: 3 },
+          { room: 'bedroom', name: 'Bedroom', cls: 'r-bed', camera: 4, cameraLabel: 'Camera (optional)' },
+        ];
+        for (const r of ROOMS) {
+          const box = el('div', `qc-plan-room ${r.cls}`);
+          box.appendChild(el('div', 'qc-plan-name', r.name));
+          const btns = el('div', 'qc-plan-btns');
+          btns.append(roomToggle('motion', r.room, 'Motion sensor', 1), roomToggle('speaker', r.room, 'Speaker', 1));
+          if (r.camera) btns.appendChild(roomToggle('camera', r.room, r.cameraLabel || 'Camera with AI', r.camera));
+          if (r.note) btns.appendChild(el('span', 'qc-plan-note', r.note));
+          box.appendChild(btns);
+          plan.appendChild(box);
+        }
+        plan.appendChild(el('div', 'qc-plan-balcony', 'Balcony'));
+        panel.appendChild(plan);
+
+        const whole = el('div', 'qc-whole');
+        whole.append(
+          flagToggle('pills', 'Pill dispenser reminders', 2),
+          flagToggle('ovenAutoOff', 'Auto oven shut-off', 2),
+          flagToggle('door', 'Door sensor', 1)
+        );
         const always = (label) => {
           const b = el('button', 'qc-toggle on', label);
           b.type = 'button';
           b.disabled = true;
+          b.appendChild(el('span', 'qc-pts', 'always on'));
           return b;
         };
-        row('Oven detection (built into the oven, 0)', always('Always on'));
-        row('Help pendant (0)', always('Always on'));
-        panel.appendChild(el('p', 'qc-small', 'There is never a camera in the bathroom.'));
+        whole.append(always('Oven detection'), always('Help pendant'));
+        panel.append(el('h4', '', 'Whole home'), whole);
 
-        const btn = el('button', 'qc-btn', `Start Day ${dayNumber}`);
-        btn.type = 'button';
-        btn.addEventListener('click', () => {
+        startBtn.addEventListener('click', () => {
+          if (!alertStyle) return;
           const n = normalizeDevices(cfg);
-          logEvent('devices_config', devicesConfigString(n), { intrusiveness_score: intrusivenessScore(n) });
-          done(n);
+          logEvent('devices_config', devicesConfigString(n, alertStyle), { intrusiveness_score: intrusivenessScore(n) });
+          done({ devices: n, alertStyle });
         });
-        panel.appendChild(btn);
+        panel.appendChild(startBtn);
         update();
       });
     }
 
-    // After each day: R1a, R1b, R2, R3, R4, then the 10 SUS questions (one click each)
+    // After each day: R1a–R5 on one screen
     function ratingScreen(dayNumber) {
       state.phase = 'rating';
       return openScreen((panel, done) => {
-        panel.append(el('h2', '', `End of Day ${dayNumber}`), el('p', 'qc-small', 'Think about the home you lived in today. One click per question.'));
+        panel.append(el('h2', '', `End of Day ${dayNumber}`), el('p', 'qc-note', 'Think about the home you lived in today. One click per question.'));
         const answers = {};
-        const all = [...DAY_QUESTIONS, ...SUS_QUESTIONS];
-        const btn = el('button', 'qc-btn', dayNumber < TOTAL_DAYS ? 'Continue to the next day' : 'Continue');
+        const btn = el('button', 'qc-btn', 'Continue');
         btn.type = 'button';
         btn.disabled = true;
-        const add = (q) => panel.appendChild(choiceQuestion({ ...q, options: SCALE5 }, (v) => {
-          answers[q.id] = { v, stamp: ratingStamp() };
-          btn.disabled = all.some((x) => !answers[x.id]);
-        }));
-        panel.appendChild(el('h3', '', 'About today'));
-        DAY_QUESTIONS.forEach(add);
-        panel.appendChild(el('h3', '', 'About the system'));
-        SUS_QUESTIONS.forEach(add);
+        for (const q of DAY_QUESTIONS) {
+          panel.appendChild(choiceQuestion({ ...q, options: SCALE5 }, (v) => {
+            answers[q.id] = { v, stamp: ratingStamp() };
+            btn.disabled = DAY_QUESTIONS.some((x) => !answers[x.id]);
+          }));
+        }
         btn.addEventListener('click', () => {
-          for (const q of all) addRating(q.id, answers[q.id].v, answers[q.id].stamp, dayNumber);
-          const sus = susScore(answers);
-          const summary = session.daySummaries.find((d) => d.day === dayNumber);
-          if (summary) summary.sus_score = sus;
-          logEvent('ratings_done', `sus=${sus}`);
+          for (const q of DAY_QUESTIONS) addRating(q.id, answers[q.id].v, answers[q.id].stamp, dayNumber);
+          logEvent('ratings_done', `day=${dayNumber}`);
           persistSession();
           done();
         });
@@ -5625,28 +6208,47 @@
       });
     }
 
-    // Shows one alert of a day's home, in that home's style (stands in for a screenshot)
-    function mockAlert(sample, condition) {
-      if (condition === 'A') {
-        const m = el('div', 'qc-mock alarm');
-        m.append(el('div', '', '⚠ ALARM ⚠'), el('b', '', sample ? sample.text : 'OVEN LEFT ON'), el('div', 'qc-small', '[1] I’m fine  [2] Call my carer  [3] Emergency'));
-        return m;
-      }
-      const sev = sample ? sample.severity : 'MEDIUM';
-      const m = el('div', `qc-mock calm sev-${sev}`);
-      m.append(el('span', 'qc-tag', sev), el('div', '', `🔊 ${sample ? sample.text : 'You left the oven on.'}`));
-      return m;
+    // SUS: once only, right after the rating screen of the Condition C day
+    function susScreen(dayNumber) {
+      state.phase = 'sus';
+      return openScreen((panel, done) => {
+        panel.append(el('h2', '', 'About today’s smart home'), el('p', 'qc-note', 'The home you chose today. One click per statement.'));
+        const answers = {};
+        const btn = el('button', 'qc-btn', 'Continue');
+        btn.type = 'button';
+        btn.disabled = true;
+        for (const q of SUS_QUESTIONS) {
+          panel.appendChild(choiceQuestion({ ...q, options: SCALE5 }, (v) => {
+            answers[q.id] = { v, stamp: ratingStamp() };
+            btn.disabled = SUS_QUESTIONS.some((x) => !answers[x.id]);
+          }));
+        }
+        btn.addEventListener('click', () => {
+          for (const q of SUS_QUESTIONS) addRating(q.id, answers[q.id].v, answers[q.id].stamp, dayNumber);
+          const sus = susScore(answers);
+          const summary = session.daySummaries.find((d) => d.day === dayNumber);
+          if (summary) summary.sus_score = sus;
+          logEvent('sus_done', `sus=${sus}`);
+          persistSession();
+          done();
+        });
+        panel.appendChild(btn);
+      });
     }
 
+    // 5. Final comparison (F1–F4): each home with one of its alerts (C in the style she chose)
     function finalComparisonScreen() {
       state.phase = 'final';
       dayRealStartMs = performance.now();
       return openScreen((panel, done) => {
-        panel.append(el('h2', '', 'Compare the three homes'), el('p', '', 'Each day you lived in a different smart home. Here is one alert from each home.'));
+        panel.append(el('h2', '', 'Compare the three homes'), el('p', 'qc-note', 'Each day you lived in a different smart home. Here is one alert from each home.'));
         const homes = el('div', 'qc-homes');
         for (let d = 0; d < TOTAL_DAYS; d++) {
+          const cond = session.order[d];
+          const sample = session.daySamples[d] || null;
+          const style = sample ? sample.style : cond === 'A' ? 'loud' : cond === 'B' ? 'gentle' : session.alertStyles[d + 1] || 'gentle';
           const card = el('div', 'qc-home');
-          card.append(el('div', 'qc-home-title', `The Day ${d + 1} home`), mockAlert(session.daySamples[d], session.order[d]));
+          card.append(el('div', 'qc-home-title', `The Day ${d + 1} home`), stylePicture(style, sample));
           homes.appendChild(card);
         }
         panel.appendChild(homes);
@@ -5654,7 +6256,7 @@
         const btn = el('button', 'qc-btn', 'Finish');
         btn.type = 'button';
         btn.disabled = true;
-        const dayOptions = [1, 2, 3].map((d) => ({ v: d, label: `Day ${d} home` }));
+        const dayOptions = [1, 2, 3].map((d) => ({ v: d, label: `The Day ${d} home` }));
         for (const q of FINAL_QUESTIONS) {
           panel.appendChild(choiceQuestion({ ...q, options: dayOptions }, (v) => {
             answers[q.id] = { v, stamp: ratingStamp(false) };
@@ -5664,7 +6266,7 @@
         btn.addEventListener('click', () => {
           for (const q of FINAL_QUESTIONS) {
             const d = answers[q.id].v;
-            addRating(q.id, session.order[d - 1], answers[q.id].stamp, 4, d); // answer = condition A/B/C
+            addRating(q.id, session.order[d - 1], answers[q.id].stamp, 4, d); // answer = condition A/B/C of that home
           }
           persistSession();
           done();
@@ -5673,8 +6275,27 @@
       });
     }
 
+    // After a death: the screen fades to grey, then "This day has ended." The game continues with the rating screen.
+    function deathScreen() {
+      return new Promise((resolve) => {
+        qcScreen.replaceChildren();
+        qcScreen.className = 'qc-death';
+        const msg = el('div', 'qc-death-text', 'Nobody knew she needed help. She died at home.');
+        qcScreen.appendChild(msg);
+        setTimeout(() => {
+          msg.textContent = 'This day has ended.';
+        }, 3500);
+        setTimeout(() => {
+          qcScreen.className = 'qc-hidden';
+          qcScreen.replaceChildren();
+          resolve();
+        }, 7000);
+      });
+    }
+
     // ======================================================================
-    // CSV EXPORT (four files: Pxx_events / _incidents / _ratings / _days)
+    // CSV EXPORT (four files: Pxx_events / _incidents / _ratings / _days) and automatic upload
+    // to the research team's Google Drive (Section 13)
     // ======================================================================
 
     function csvCell(v) {
@@ -5699,23 +6320,182 @@
       setTimeout(() => URL.revokeObjectURL(url), 2000);
     }
 
-    function sessionCsvFiles(s) {
-      const pid = String(s.player || 'P00').replace(/[^\w-]+/g, '_');
+    // File names use the participant ID as typed; characters not allowed in file names become _
+    function safeName(s) {
+      return String(s || 'P00').replace(/[/\\:*?"<>|]/g, '_').trim() || 'P00';
+    }
+
+    function sessionCsvFiles(s, partial = false) {
+      const pid = safeName(s.player);
+      const tag = partial ? '_partial' : '';
       return [
-        [`${pid}_events.csv`, toCsv(s.events || [], EVENT_COLS)],
-        [`${pid}_incidents.csv`, toCsv(s.incidents || [], INCIDENT_COLS)],
-        [`${pid}_ratings.csv`, toCsv(s.ratings || [], RATING_COLS)],
-        [`${pid}_days.csv`, toCsv(s.daySummaries || [], DAY_COLS)],
+        [`${pid}_events${tag}.csv`, toCsv(s.events || [], EVENT_COLS)],
+        [`${pid}_incidents${tag}.csv`, toCsv(s.incidents || [], INCIDENT_COLS)],
+        [`${pid}_ratings${tag}.csv`, toCsv(s.ratings || [], RATING_COLS)],
+        [`${pid}_days${tag}.csv`, toCsv(s.daySummaries || [], DAY_COLS)],
       ];
     }
 
-    function exportSessionCsv(s = session) {
+    function exportSessionCsv(s = session, partial = false) {
       if (!s) return;
-      sessionCsvFiles(s).forEach(([name, text], i) => setTimeout(() => downloadText(name, text), i * 450));
+      sessionCsvFiles(s, partial).forEach(([name, text], i) => setTimeout(() => downloadText(name, text), i * 450));
+    }
+
+    // Writes an upload_ok / upload_failed row into File 1 of any stored session (part of the next upload attempt)
+    function logSessionEvent(s, type, detail) {
+      const lastDay = (s.days && s.days.length) || 1;
+      s.events.push({
+        participant_id: s.player,
+        day: lastDay,
+        condition: s.order ? s.order[lastDay - 1] || '' : '',
+        variant: lastDay,
+        timestamp_s: s === session ? round1(state.dayElapsedMs / 1000) : '',
+        game_clock: s === session ? clockOverride || gameClock(state.dayElapsedMs / 1000) : '',
+        wall_clock: wallClock(),
+        event_type: type,
+        incident: '',
+        detail,
+        room: '',
+        active_task: '',
+      });
+    }
+
+    function saveStoredSession(s) {
+      const all = loadSessions();
+      const i = all.findIndex((x) => x.id === s.id);
+      if (i >= 0) all[i] = s;
+      else all.push(s);
+      saveSessions(all);
+    }
+
+    const uploadConfigured = () => {
+      const ep = String(CFG.upload.endpoint || '');
+      return /^https:\/\//.test(ep) && !ep.includes('…') && !ep.includes('...');
+    };
+
+    // One HTTPS POST per session with the four files as text and the participant ID.
+    // The Apps Script answers with the saved file names; only then is the upload confirmed.
+    async function postSessionOnce(s, partial) {
+      if (!uploadConfigured()) throw new Error('upload.endpoint not set in config.js');
+      const files = sessionCsvFiles(s, partial).map(([name, content]) => ({ name, content }));
+      const body = JSON.stringify({
+        key: CFG.upload.key,
+        participant_id: s.player, // the participant ID only, never a name or e-mail
+        partial,
+        session_id: s.id,
+        files,
+      });
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), (CFG.upload.timeoutS || 15) * 1000);
+      try {
+        // text/plain keeps this a "simple" request (no CORS preflight), which Apps Script web apps accept
+        const res = await fetch(CFG.upload.endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body,
+          redirect: 'follow',
+          signal: ctrl.signal,
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        if (!data || data.ok !== true) throw new Error((data && data.error) || 'rejected');
+        const saved = Array.isArray(data.saved) ? data.saved : [];
+        // Check that all four files are listed (a clash adds the upload time to the name)
+        const missing = files.filter((f) => !saved.some((n) => n === f.name || n.startsWith(f.name.replace(/\.csv$/, '_'))));
+        if (missing.length) throw new Error(`not saved: ${missing.map((f) => f.name).join(' ')}`);
+        return saved;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    // Upload with retries (3 retries, 5 s apart). Logs upload_ok / upload_failed. Returns true when confirmed.
+    async function uploadSession(s, { partial = false, onStatus = null } = {}) {
+      const attempts = 1 + (CFG.upload.retries || 0);
+      for (let a = 1; a <= attempts; a++) {
+        try {
+          if (onStatus) onStatus(a);
+          const saved = await postSessionOnce(s, partial);
+          logSessionEvent(s, 'upload_ok', `files=${saved.join(' ')}${partial ? ';partial' : ''}`);
+          s.uploadStatus = 'sent';
+          s.uploadedAt = new Date().toISOString();
+          saveStoredSession(s);
+          return true;
+        } catch (err) {
+          logSessionEvent(s, 'upload_failed', `attempt=${a};error=${String(err && err.message ? err.message : err).slice(0, 120)}`);
+          s.uploadStatus = 'waiting';
+          saveStoredSession(s);
+          if (!uploadConfigured()) break; // no endpoint: retrying cannot help
+          if (a < attempts) await new Promise((r) => setTimeout(r, (CFG.upload.retryDelayS || 5) * 1000));
+        }
+      }
+      return false;
+    }
+
+    // On the next start: send waiting sessions first; crashed sessions (closed window) go up marked _partial
+    let uploadQueueRunning = false;
+    async function processUploadQueue() {
+      if (uploadQueueRunning || !uploadConfigured()) return;
+      uploadQueueRunning = true;
+      try {
+        for (const s of loadSessions()) {
+          if (session && s.id === session.id) continue;
+          if (s.uploadStatus === 'sent' || !s.events || !s.events.length) continue;
+          if (s.uploadStatus == null && s.completed) continue; // sessions from older builds
+          const partial = !s.completed;
+          await uploadSession(s, { partial });
+          renderUploadStatus();
+        }
+      } finally {
+        uploadQueueRunning = false;
+      }
+    }
+
+    // 6. Export screen: "Saving your results…" → "Results saved" (or the facilitator message) → "Thank you"
+    function exportScreen() {
+      state.phase = 'export';
+      return openScreen((panel, done) => {
+        const title = el('h2', '', 'Saving your results…');
+        const status = el('p', 'qc-note', 'Please wait a moment.');
+        panel.append(title, status);
+        if (CFG.upload.alsoDownload) exportSessionCsv(session); // local backup, always
+        uploadSession(session, {
+          onStatus: (a) => { if (a > 1) status.textContent = `Trying again (${a - 1} of ${CFG.upload.retries})…`; },
+        }).then((ok) => {
+          persistSession();
+          if (ok) {
+            title.textContent = 'Results saved';
+            status.textContent = 'Your results were saved to the research team’s Google Drive.';
+          } else {
+            title.textContent = 'Results not uploaded yet';
+            status.textContent = 'Upload failed. The files are saved on this computer, and the game will try again next time it is opened.';
+          }
+          const btn = el('button', 'qc-btn', 'Continue');
+          btn.type = 'button';
+          btn.addEventListener('click', () => done(ok));
+          panel.appendChild(btn);
+          setTimeout(() => btn.focus(), 50);
+        });
+      });
+    }
+
+    function thankYouScreen() {
+      state.phase = 'results';
+      return openScreen((panel, done) => {
+        panel.append(
+          el('h2', '', 'Thank you'),
+          el('p', '', 'Thank you for taking part. The game is over. The researcher will now ask you three short questions.')
+        );
+        const again = el('button', 'qc-btn qc-btn-secondary', 'Next participant (facilitator)');
+        again.type = 'button';
+        again.addEventListener('click', () => done('next'));
+        panel.appendChild(again);
+      }, { className: 'qc-thanks' });
     }
 
     // ======================================================================
-    // SESSION FLOW: pre-questionnaire → tutorial → 3 days (C setup, play, ratings) → final comparison
+    // SESSION FLOW: start → consent + pre-questionnaire → instructions → 3 days
+    // (C setup before the C day, rating after each day, SUS after the C day) → final comparison → export
     // ======================================================================
 
     function playDay() {
@@ -5723,37 +6503,52 @@
         dayDoneResolver = resolve;
         panelApi.clearAlerts();
         state.phase = 'playing';
+        setPlayingUi(true);
         setupDay();
         lastTimestamp = null;
-        panelApi.addAlert(`☀️ Day ${state.dayIndex + 1} of ${TOTAL_DAYS} has started`);
+        backgroundMessage(`Day ${state.dayIndex + 1} of ${TOTAL_DAYS} has started`);
       });
     }
 
     async function runSession(order) {
       const sessionAtStart = session;
       await preQuestionnaireScreen();
-      await tutorialScreen();
+      await instructionsScreen();
       for (let d = 0; d < TOTAL_DAYS; d++) {
         if (session !== sessionAtStart) return;
         state.dayIndex = d;
         state.dayElapsedMs = 0; // C setup rows are stamped at the start of the new day
         state.activeTask = null;
+        clockOverride = null;
         if (d > 0) session.days.push(newDayStats(d + 1));
         const cond = order[d];
         state.condition = cond;
         applySkyPhase(0);
         if (cond === 'C') {
           deviceApi.setCondition('C', normalizeDevices({}));
-          const cfg = await setupScreenC(d + 1);
-          deviceApi.setCondition('C', cfg);
+          const choice = await setupScreenC(d + 1);
+          state.alertStyle = choice.alertStyle;
+          session.alertStyles[d + 1] = choice.alertStyle;
+          deviceApi.setCondition('C', choice.devices);
         } else {
+          state.alertStyle = cond === 'A' ? 'loud' : 'gentle';
           deviceApi.setCondition(cond);
         }
-        await playDay();
+        const reason = await playDay();
+        setPlayingUi(false);
+        refreshDownloadLogsBtn();
+        if (reason === 'death') await deathScreen();
         await ratingScreen(d + 1);
+        if (cond === 'C') await susScreen(d + 1);
       }
       await finalComparisonScreen();
       endSession();
+      await exportScreen();
+      const next = await thankYouScreen();
+      if (next === 'next') {
+        playerInput.value = '';
+        showStartScreen(false);
+      }
     }
 
     // ======================================================================
@@ -5768,9 +6563,8 @@
       Digit3: 'emergency', Numpad3: 'emergency',
     };
 
-    function logKey(key) {
-      logEvent('key', `${key} pressed`, { key });
-    }
+    // Key presses are not logged one by one (stray_key, blocked_key, reply, pendant and interact are)
+    function logKey() {}
 
     window.addEventListener('keydown', (e) => {
       // Let form fields (player name) receive normal typing
@@ -5780,12 +6574,6 @@
       }
 
       ensureAudio(); // browsers only allow sound after a key press / click
-
-      if (state.phase === 'tutorial' && tutorialKeyHandler) {
-        if (MOVE_CODES.has(e.code) || e.code === 'Space') e.preventDefault();
-        tutorialKeyHandler(e.code);
-        return;
-      }
 
       if (state.phase !== 'playing') {
         if ((e.code === 'Space' || e.key === ' ') && !e.repeat && state.phase === 'loading' &&
@@ -5798,6 +6586,13 @@
 
       if (MOVE_CODES.has(e.code) || e.code === 'Space' || e.key === ' ') {
         e.preventDefault();
+      }
+
+      // While she is collapsed (I5-H), every key is disabled and logged as blocked_key
+      if (state.collapsed && !e.repeat && e.code !== 'Backquote') {
+        const keyName = e.code.replace(/^(Key|Digit|Numpad)/, '');
+        if (/^(Arrow|Key[WASDEP]|Space|Digit[123]|Numpad[123])/.test(e.code)) logEvent('blocked_key', `key=${keyName}`);
+        return;
       }
 
       // Debug overlay: ` (the key left of 1; ^ on German keyboards). D is a walking key now.
@@ -5965,10 +6760,9 @@
           const held = state.heldPose;
           if (!held.unlockLogged && !isMovementLocked()) {
             held.unlockLogged = true;
-            logEvent('unlock', 'Movement unlocked');
             if (held.onUnlock) held.onUnlock(); // e.g. ticks "Rest on the sofa" when the lock ends
           }
-          if (state.heldPose && !isMovementLocked()) {
+          if (state.heldPose && !isMovementLocked() && !state.collapsed) {
             const input = getMovementInputVector();
             if (input.gx !== 0 || input.gy !== 0) releasePose();
           }
@@ -6072,26 +6866,16 @@
     });
 
     // ======================================================================
-    // START SCREEN → PLAY → RESULTS FLOW
+    // START SCREEN (facilitator): participant ID → condition order (override dropdown), upload status
     // ======================================================================
 
     const startScreen = document.getElementById('start-screen');
     const startForm = document.getElementById('start-form');
     const playerInput = document.getElementById('player-name');
     const playBtn = document.getElementById('play-btn');
-    const historyWrap = document.getElementById('history-wrap');
-    const historyList = document.getElementById('history-list');
-
-    const resultsScreen = document.getElementById('results-screen');
-    const resultsPlayer = document.getElementById('results-player');
-    const resultsStats = document.getElementById('results-stats');
-    const resultsDays = document.getElementById('results-days');
-    const resultsLogCount = document.getElementById('results-log-count');
-    const resultsLogList = document.getElementById('results-log-list');
-    const resultsStorage = document.getElementById('results-storage');
-    const againBtn = document.getElementById('again-btn');
-    const changePlayerBtn = document.getElementById('change-player-btn');
-    const downloadBtn = document.getElementById('download-btn');
+    const uploadStatusWrap = document.getElementById('upload-status-wrap');
+    const uploadStatusList = document.getElementById('upload-status-list');
+    const orderSelect = document.getElementById('order-select');
 
     function el(tag, className, text) {
       const node = document.createElement(tag);
@@ -6100,61 +6884,56 @@
       return node;
     }
 
-    function renderHistory() {
-      const sessions = loadSessions().slice().reverse().slice(0, 5);
-      historyList.replaceChildren();
-      historyWrap.classList.toggle('hidden', sessions.length === 0);
+    // Facilitator setting: upload status of past sessions (sent / waiting)
+    function renderUploadStatus() {
+      if (!uploadStatusList) return;
+      const sessions = loadSessions().slice().reverse().slice(0, 20);
+      uploadStatusList.replaceChildren();
+      if (uploadStatusWrap) uploadStatusWrap.classList.toggle('is-empty', sessions.length === 0);
       for (const s of sessions) {
-        const totalSleep = (s.days || []).reduce((sum, d) => sum + (d.sleepMs || 0), 0);
         const when = new Date(s.startedAt);
         const li = el('li');
+        const status = s.uploadStatus === 'sent' ? 'sent' : 'waiting';
         li.append(
           el('span', 'h-name', s.player || 'Unknown'),
-          el(
-            'span',
-            'h-meta',
-            `${when.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} ${when.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })} · ` +
-              (s.completed ? `slept ${formatDuration(totalSleep)}` : `left on day ${(s.days || []).length}`)
-          )
+          el('span', 'h-meta', `${when.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} ${when.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}${s.completed ? '' : ' · partial'}`),
+          el('span', `h-status ${status}`, status)
         );
-        historyList.appendChild(li);
+        uploadStatusList.appendChild(li);
       }
+      if (!sessions.length) uploadStatusList.appendChild(el('li', 'h-empty', 'No sessions in this browser yet.'));
     }
 
-    function showStartScreen(prefillLastPlayer = true) {
+    function showStartScreen(prefill = true) {
       state.phase = 'start';
-      resultsScreen.classList.add('hidden');
-      renderHistory();
-      if (prefillLastPlayer && !playerInput.value) playerInput.value = readLastPlayer();
+      setPlayingUi(false);
+      if (prefill && !playerInput.value) playerInput.value = '';
       playBtn.disabled = playerInput.value.trim().length === 0;
+      renderUploadStatus();
+      refreshOrderPreview();
       startScreen.classList.remove('hidden');
+      refreshDownloadLogsBtn();
+      downloadLogsBtn.classList.add('qc-hidden');
       setTimeout(() => playerInput.focus(), 50);
+      processUploadQueue().catch((err) => console.warn('[Upload] queue:', err));
     }
 
-    // Start screen: the name field is the participant ID; the condition order comes from it
-    // (P01 ABC, P02 ACB, P03 BAC, P04 BCA, P05 CAB, P06 CBA, P07+ repeat) or can be set by hand.
-    playerInput.placeholder = 'Participant ID, e.g. P03';
-    playerInput.setAttribute('aria-label', 'Participant ID');
-    const orderWrap = document.createElement('div');
-    orderWrap.id = 'qc-order-wrap';
-    const orderSelect = document.createElement('select');
-    orderSelect.id = 'qc-order-select';
+    // The condition order comes from the ID (P01 ABC, P02 ACB, P03 BAC, P04 BCA, P05 CAB, P06 CBA, P07+ repeat)
+    // or can be set by hand with the override dropdown.
     const autoOpt = document.createElement('option');
     autoOpt.value = '';
-    orderSelect.appendChild(autoOpt);
+    orderSelect.replaceChildren(autoOpt);
     for (const o of CONDITION_ORDERS) {
       const opt = document.createElement('option');
       opt.value = o;
       opt.textContent = `${o.split('').join(' → ')} (set by hand)`;
       orderSelect.appendChild(opt);
     }
-    orderWrap.append(document.createTextNode('Condition order:'), orderSelect);
-    playerInput.insertAdjacentElement('afterend', orderWrap);
 
     function refreshOrderPreview() {
       const raw = playerInput.value.trim();
-      const auto = raw ? orderForParticipant(normalizeParticipantId(raw)) : null;
-      autoOpt.textContent = auto ? `Auto from ID: ${auto.split('').join(' → ')}` : 'Auto from participant ID';
+      const auto = raw ? orderForParticipant(raw) : null;
+      autoOpt.textContent = auto ? `Automatic from ID: ${auto.split('').join(' → ')}` : 'Automatic from participant ID';
     }
     refreshOrderPreview();
 
@@ -6186,6 +6965,11 @@
       state.dayIndex = 0;
       state.activeTask = null;
       state.lightCue = null;
+      state.collapsed = false;
+      state.dead = false;
+      state.endDayPending = null;
+      clockOverride = null;
+      carerState = null;
       for (const room of Object.keys(glowLevels)) {
         glowLevels[room] = 0;
         roomGlow.groups[room].setAttribute('opacity', 0);
@@ -6195,14 +6979,12 @@
       state.i7.done = false;
       state.i7.fired = false;
       resetIncidentsForDay();
-      tutorialKeyHandler = null;
-      qcScreen.classList.add('qc-hidden');
+      qcScreen.className = 'qc-hidden';
       qcScreen.replaceChildren();
       resetOverlays();
       hideAllRugs();
       renderDeviceBar();
       applySkyPhase(0);
-      skyProgressFill.style.width = '0%';
       updateClockHud();
       setPose('standing');
       refreshCharacter();
@@ -6210,7 +6992,7 @@
       panelApi.clearAlerts();
     }
 
-    // pid = participant ID; order = 'ABC' etc. (defaults to the order for that ID)
+    // pid = participant ID exactly as typed; order = 'ABC' etc. (defaults to the order for that ID)
     function beginPlaying(pid, order = null) {
       ensureAudio();
       const useOrder = order && CONDITION_ORDERS.includes(order) ? order : orderForParticipant(pid);
@@ -6220,7 +7002,6 @@
       state.condition = useOrder[0];
       startSession(pid, useOrder);
       startScreen.classList.add('hidden');
-      resultsScreen.classList.add('hidden');
       showSidePanel();
       lastTimestamp = null;
       if (document.activeElement) document.activeElement.blur();
@@ -6229,150 +7010,42 @@
 
     startForm.addEventListener('submit', (e) => {
       e.preventDefault();
-      const pid = normalizeParticipantId(playerInput.value);
+      const pid = playerInput.value.trim(); // the start screen does not accept an empty name
       if (!pid) return;
       beginPlaying(pid, orderSelect.value || null);
     });
 
+    // After the final comparison: session_end (session length is checked against 15 min)
     function endSession() {
-      state.phase = 'results';
+      state.phase = 'export';
       keysDown.clear();
-      updatePromptUI(); // hides the prompt and disables the Sleep button
+      updatePromptUI();
       speechLayer.replaceChildren();
       clearAllCues();
       hideCard();
-      if (session) {
-        logEvent('session-end', `${TOTAL_DAYS} days completed`);
-        session.completed = true;
-        session.endedAt = new Date().toISOString();
-        const saved = persistSession();
-        exportSessionCsv(session); // the four CSV files for this participant
-        showResults(session, saved);
-      }
+      setPlayingUi(false);
+      if (!session) return;
+      logEvent('session_end', `${TOTAL_DAYS} days completed`);
+      session.completed = true;
+      session.endedAt = new Date().toISOString();
+      const lengthS = round1((performance.now() - session.startedPerf) / 1000);
+      session.session_length_s = lengthS;
+      const d1 = session.daySummaries.find((d) => d.day === 1);
+      if (d1) d1.session_length_s = lengthS;
+      persistSession();
     }
-
-    function statTile(value, label) {
-      const tile = el('div', 'stat-tile');
-      tile.append(el('div', 'stat-value', value), el('div', 'stat-label', label));
-      return tile;
-    }
-
-    function topRoom(roomMs) {
-      let best = '—';
-      let bestMs = -1;
-      for (const [room, ms] of Object.entries(roomMs || {})) {
-        if (ms > bestMs) {
-          best = room;
-          bestMs = ms;
-        }
-      }
-      return best;
-    }
-
-    function showResults(s, saved) {
-      const totals = { sleep: 0, night: 0, dist: 0, sleeps: 0, rooms: {}, tasks: 0, onTime: 0 };
-      for (const d of s.days) {
-        for (const rec of Object.values(d.tasks || {})) {
-          totals.tasks += 1;
-          if (rec.done_s !== null && !rec.late) totals.onTime += 1;
-        }
-        totals.sleep += d.sleepMs;
-        totals.night += d.nightSleepMs;
-        totals.dist += d.distanceTiles;
-        totals.sleeps += d.sleeps;
-        for (const [room, ms] of Object.entries(d.roomMs)) {
-          totals.rooms[room] = (totals.rooms[room] || 0) + ms;
-        }
-      }
-
-      resultsPlayer.textContent = `${s.player} · ${new Date(s.startedAt).toLocaleString()}`;
-
-      resultsStats.replaceChildren(
-        statTile(formatDuration(totals.sleep), 'Total sleep'),
-        statTile(formatDuration(totals.night), 'Slept at night'),
-        statTile(`${totals.dist.toFixed(1)}`, 'Tiles walked'),
-        statTile(topRoom(totals.rooms), 'Favourite room'),
-        statTile(`${totals.onTime}/${totals.tasks}`, 'Tasks on time')
-      );
-
-      resultsDays.replaceChildren();
-      for (const d of s.days) {
-        const tr = el('tr');
-        tr.append(
-          el('td', '', `Day ${d.day}`),
-          el('td', '', formatDuration(d.sleepMs)),
-          el('td', '', formatDuration(d.nightSleepMs)),
-          el('td', '', `${formatDuration(d.sleepByMs.sofa)} / ${formatDuration(d.sleepByMs.bed)}`),
-          el('td', '', `${d.distanceTiles.toFixed(1)} tiles`),
-          el('td', '', topRoom(d.roomMs))
-        );
-        resultsDays.appendChild(tr);
-      }
-
-      resultsLogCount.textContent = String(s.events.length);
-      resultsLogList.replaceChildren();
-      for (const ev of s.events) {
-        const li = el('li');
-        li.append(el('span', 'log-time', `${ev.clock || formatClock(ev.t)} · D${ev.day} ${ev.sky} `), document.createTextNode(`— ${ev.detail}`));
-        resultsLogList.appendChild(li);
-      }
-
-      const storedCount = loadSessions().length;
-      resultsStorage.textContent = saved
-        ? `Saved in this browser (localStorage) · ${storedCount} session${storedCount === 1 ? '' : 's'} stored · ` +
-          `CSV files: ${sessionCsvFiles(s).map(([n]) => n).join(', ')}`
-        : 'Could not save to this browser’s storage. Use “Download CSV files” to keep a copy.';
-
-      resultsScreen.classList.remove('hidden');
-      againBtn.focus();
-    }
-
-    againBtn.addEventListener('click', () => {
-      beginPlaying(session ? session.player : readLastPlayer() || 'P00', session ? session.order : null);
-    });
-
-    changePlayerBtn.addEventListener('click', () => {
-      playerInput.value = '';
-      showStartScreen(false);
-    });
-
-    // Download = the four CSV files (File 1–4); the extra button keeps the full JSON backup
-    downloadBtn.textContent = 'Download CSV files (4)';
-    downloadBtn.addEventListener('click', () => {
-      if (session) exportSessionCsv(session);
-    });
-    const jsonBtn = document.createElement('button');
-    jsonBtn.type = 'button';
-    jsonBtn.className = downloadBtn.className;
-    jsonBtn.textContent = 'Download all sessions (JSON)';
-    downloadBtn.insertAdjacentElement('afterend', jsonBtn);
-    jsonBtn.addEventListener('click', () => {
-      const payload = {
-        exportedAt: new Date().toISOString(),
-        currentSessionId: session ? session.id : null,
-        sessions: loadSessions(),
-      };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `grandma-sessions-${new Date().toISOString().slice(0, 10)}.json`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    });
 
     // ======================================================================
-    // PUBLIC API (console / future incident engine)
+    // PUBLIC API (console / debugging)
     // ======================================================================
 
     window.setPose = setPose;
     window.GrandmaGame = {
       state,
+      CONFIG: CFG,
       COLLISION,
-      setPose, // raw pose switch (no position change)
-      holdPose, // holdPose('sitting-sofa', { lockMs: 5000 }), holdPose('phone', { lockMs: 5000 }) …
+      setPose,
+      holdPose,
       releasePose,
       isMovementLocked,
       poses: Object.keys(poseMap),
@@ -6380,13 +7053,14 @@
       rugs: {
         show: (key) => rugNodes[key] && (rugNodes[key].g.style.display = ''),
         hide: (key) => rugNodes[key] && (rugNodes[key].g.style.display = 'none'),
-      },// overlays.show('oven-on'), overlays.hide('parcel') …
-      lightCue: lightCueApi, // lightCue.show('MEDIUM'), lightCue.hide()
-      devices: deviceApi, // devices.setCondition('C', { motion: ['living'], pills: true })
-      interactionAt, // interactionAt(state.x, state.y) → nearest E point or null
-      rugAt, // rugAt(state.x, state.y) → 'living' | 'kitchen' | 'hall' | 'bathroom' | null
+      },
+      lightCue: lightCueApi,
+      devices: deviceApi,
+      interactionAt,
+      rugAt,
       roomAt,
-      isPositionFree, // isPositionFree(x, y) → can her feet stand here?
+      isPositionFree,
+      moveWithSubsteps, // debug: collision tests
       teleport(x, y) { // debug: GrandmaGame.teleport(8.5, 10)
         state.x = x;
         state.y = y;
@@ -6395,36 +7069,33 @@
       },
       INTERACTION_POINTS,
       RUG_AREAS,
+      TRIP_ZONES,
       POSE_SPOTS,
       panel: panelApi,
-      // v4 / v5 additions
-      gameClock, // gameClock(70) → "11:05"
+      gameClock,
       interact, // same as E
       reply, // reply('fine' | 'carer' | 'emergency') — same as 1 / 2 / 3
       pressPendant, // same as P
-      endDay, // endDay('timeout' | 'night_skipped')
-      speaker: { say: speakerSay }, // speaker.say('Time for your pills')
+      endDay, // endDay('bed' | 'timeout' | 'death')
+      speaker: { say: speakerSay },
       tasks: {
         TASKS,
-        next: nextTaskId, // the only task that can be done now (strict order)
+        next: nextTaskId,
         start: startTask,
         complete: completeTask,
         isDone: isTaskDone,
         active: () => state.activeTask,
-        interrupt: interruptActiveTask, // tasks.interrupt('I2 pill reminder', 'morning_pills')
         records: () => JSON.parse(JSON.stringify(Object.fromEntries(Object.entries(taskStates).map(([id, ts]) => [id, ts.rec])))),
       },
-      nightSkip: {
-        setI7Built: (built) => { state.i7.built = Boolean(built); },
-        markI7Done: () => { state.i7.done = true; }, // the night skips once she is back in bed (from 22:00)
-      },
-      hooks, // hooks.onReply = (kind) => …, hooks.onPendant, hooks.onInteract, hooks.onDayStart, hooks.onDayEnd
+      hooks,
       incidents: {
-        current: () => dayIncidents, // live records for today
+        current: () => dayIncidents,
         variant: curVariant,
         DEFS: INCIDENT_DEFS,
       },
-      exportCsv: () => exportSessionCsv(session), // P03_events / _incidents / _ratings / _days .csv
+      exportCsv: () => exportSessionCsv(session),
+      csvFiles: () => (session ? sessionCsvFiles(session) : []),
+      upload: () => (session ? uploadSession(session) : Promise.resolve(false)),
       getSession: () => session,
       getAllSessions: loadSessions,
     };

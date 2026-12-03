@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Grandma's Apartment — Stylesheet
+   Quiet Care — Stylesheet
    ========================================================================== */
 
 :root {
@@ -1125,4 +1125,154 @@ body.is-touch .touch-controls {
   .menu-card {
     padding: 20px 16px 18px;
   }
+}
+/* ==========================================================================
+   Quiet Care — specification layout and accessibility (Section 4)
+   Body text at least 18 px; subtitles, prompts and cards at least 24 px (see game.js);
+   contrast at least 4.5 : 1; reply keys at least 44 x 44 px.
+   ========================================================================== */
+
+/* Clock panel (top-left): phase icon, phase name, HH:MM, Day n/3, progress bar for the 180 s day */
+.sky-hud {
+  min-width: 250px;
+  padding: 10px 14px 11px;
+}
+.sky-hud-row {
+  font-size: 18px;
+  gap: 8px;
+}
+.sky-hud-icon {
+  font-size: 22px;
+}
+.sky-hud-clock {
+  font-weight: 900;
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+}
+.sky-hud-day {
+  font-size: 16px;
+  padding: 2px 9px;
+}
+.sky-progress-track {
+  height: 8px;
+  margin-top: 8px;
+}
+
+/* Interaction hint bubble ("E · Oven", "Space · Get up") */
+.floating-prompt {
+  font-size: 18px !important;
+  padding: 4px 11px !important;
+  border-width: 2px !important;
+  background: #ffffff !important;
+  color: #1d1a33 !important;
+}
+
+/* Controls strip (bottom-left, always visible during play) */
+.controls-strip {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: center;
+  max-width: calc(100% - 24px);
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 2px solid var(--ink);
+  box-shadow: 0 6px 18px rgba(18, 16, 36, 0.22);
+  color: #1d1a33;
+  font-size: 18px;
+  font-weight: 700;
+  pointer-events: none;
+}
+.controls-strip .cs-item {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  white-space: nowrap;
+}
+.controls-strip kbd {
+  min-width: 34px !important;
+  height: 34px !important;
+  font-size: 17px !important;
+  border-bottom-width: 4px !important;
+}
+.controls-strip kbd.wide {
+  min-width: 70px !important;
+}
+
+/* Start screen (facilitator) */
+.menu-select {
+  appearance: auto;
+  font-size: 18px;
+}
+.menu-sub,
+.menu-label,
+.menu-input {
+  font-size: 18px;
+}
+.facilitator-settings {
+  margin-top: 14px;
+}
+.facilitator-settings summary {
+  cursor: pointer;
+  font-size: 18px;
+}
+.facilitator-settings .history-list li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 16px;
+}
+.facilitator-settings .h-status {
+  margin-left: auto;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-weight: 800;
+  border: 1.5px solid var(--ink);
+}
+.facilitator-settings .h-status.sent {
+  background: #ddf5e5;
+  color: #1b6b3a;
+}
+.facilitator-settings .h-status.waiting {
+  background: #fff2d6;
+  color: #6b4500;
+}
+.facilitator-settings .storage-note {
+  font-size: 16px;
+  color: #4a4560;
+}
+
+/* Side panel: alerts newest at the top, never cut off */
+.panel-alerts .panel-item {
+  color: #4a2508;
+}
+
+/* Layout: the house and the Alerts/Tasks panel side by side. The panel gets its own column on the
+   right, and the house scales to fit the space that is left, so the panel never covers the flat.
+   The pair (house + panel) is centred in the window. */
+:root {
+  --qc-gap: 14px;
+  --qc-panel-w: clamp(300px, 22vw, 340px);
+  --qc-house-w: calc(100vw - var(--qc-panel-w) - 3 * var(--qc-gap));
+  --qc-stage-w: min(var(--qc-house-w), calc(100dvh * 1300 / 1040));
+  --qc-side: max(var(--qc-gap), calc((100vw - var(--qc-stage-w) - var(--qc-panel-w) - var(--qc-gap)) / 2));
+  --qc-house-cx: calc(var(--qc-side) + var(--qc-stage-w) / 2);
+}
+.viewport {
+  justify-content: flex-start;
+  padding-left: var(--qc-side);
+  box-sizing: border-box;
+}
+.game-stage {
+  width: var(--qc-stage-w);
+  height: calc(var(--qc-stage-w) * 1040 / 1300);
+}
+.facilitator-settings .carer-link {
+  color: #2a2547;
+  font-weight: 800;
 }

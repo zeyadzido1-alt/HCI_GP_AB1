@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Grandma's Apartment — 2D Isometric Game</title>
+  <title>Quiet Care</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -31,58 +31,28 @@
     </div>
   </div>
 
-  <!-- Start Screen -->
+  <!-- Start Screen (facilitator) -->
   <div id="start-screen" class="menu-screen hidden" role="dialog" aria-modal="true" aria-labelledby="start-title">
     <form id="start-form" class="menu-card" autocomplete="off">
-      <div class="loading-badge">2D Isometric Apartment</div>
-      <h1 id="start-title" class="menu-title">Grandma's Apartment</h1>
-      <p class="menu-sub">Spend <strong>3 days</strong> with Grandma. Each sky (day, sunset, night) lasts <strong>20 seconds</strong>.</p>
+      <div class="loading-badge">Study session</div>
+      <h1 id="start-title" class="menu-title">Quiet Care</h1>
+      <p class="menu-sub">Facilitator: enter the participant ID, then press Start.</p>
 
-      <label class="menu-label" for="player-name">Your name</label>
-      <input id="player-name" class="menu-input" type="text" maxlength="32" placeholder="Enter a name to log in" required />
+      <label class="menu-label" for="player-name">Participant ID</label>
+      <input id="player-name" class="menu-input" type="text" maxlength="32" placeholder="e.g. P03" required />
 
-      <button id="play-btn" class="menu-btn menu-btn-primary" type="submit" disabled>▶ Play</button>
+      <label class="menu-label" for="order-select">Condition order</label>
+      <select id="order-select" class="menu-input menu-select"></select>
 
-      <p class="menu-hint">Arrow keys to walk · Space to sleep / wake on the sofa or bed</p>
+      <button id="play-btn" class="menu-btn menu-btn-primary" type="submit" disabled>▶ Start</button>
 
-      <div id="history-wrap" class="history-wrap hidden">
-        <h2 class="menu-h2">Previous sessions</h2>
-        <ul id="history-list" class="history-list"></ul>
-        <p class="storage-note">Saved in this browser (localStorage)</p>
-      </div>
-    </form>
-  </div>
-
-  <!-- Results Screen -->
-  <div id="results-screen" class="menu-screen hidden" role="dialog" aria-modal="true" aria-labelledby="results-title">
-    <div class="menu-card menu-card-wide">
-      <div class="loading-badge">Session complete</div>
-      <h1 id="results-title" class="menu-title">3 days done!</h1>
-      <p id="results-player" class="menu-sub"></p>
-
-      <div id="results-stats" class="results-stats"></div>
-
-      <div class="results-table-wrap">
-        <table class="results-table">
-          <thead>
-            <tr><th>Day</th><th>Slept</th><th>At night</th><th>Sofa / Bed</th><th>Walked</th><th>Most time in</th></tr>
-          </thead>
-          <tbody id="results-days"></tbody>
-        </table>
-      </div>
-
-      <details class="results-log">
-        <summary>Session log (<span id="results-log-count">0</span> events)</summary>
-        <ol id="results-log-list" class="results-log-list"></ol>
+      <details id="upload-status-wrap" class="history-wrap facilitator-settings">
+        <summary class="menu-h2">Facilitator settings · upload status</summary>
+        <ul id="upload-status-list" class="history-list"></ul>
+        <p class="storage-note">Sessions stay in this browser until Google Drive confirms the upload. Waiting sessions are sent when this screen opens.</p>
+        <p class="storage-note"><a href="carer.html" target="carer-view" rel="opener" class="carer-link">Open the carer phone view</a> (opens in a new window; keep it in the same browser so it updates live).</p>
       </details>
-
-      <div class="menu-actions">
-        <button id="again-btn" class="menu-btn menu-btn-primary" type="button">↻ Play again</button>
-        <button id="change-player-btn" class="menu-btn" type="button">Change player</button>
-        <button id="download-btn" class="menu-btn" type="button">⬇ Download data</button>
-      </div>
-      <p id="results-storage" class="storage-note"></p>
-    </div>
+    </form>
   </div>
 
   <!-- Main Viewport -->
@@ -95,7 +65,7 @@
         viewBox="0 0 1300 1040"
         preserveAspectRatio="xMidYMid meet"
         xmlns="http://www.w3.org/2000/svg"
-        aria-label="Grandma's Isometric Apartment"
+        aria-label="The resident's flat"
       ></svg>
 
       <!-- Floating Sleep / Wake Pill Button -->
@@ -111,6 +81,7 @@
         <div class="sky-hud-row">
           <span id="sky-hud-icon" class="sky-hud-icon" aria-hidden="true">☀️</span>
           <span id="sky-hud-label" class="sky-hud-label">Daytime</span>
+          <span id="sky-hud-clock" class="sky-hud-clock">07:00</span>
           <span id="sky-hud-day" class="sky-hud-day">Day 1/3</span>
         </div>
         <div class="sky-progress-track">
@@ -143,9 +114,20 @@
         </section>
       </aside>
 
-      <!-- Debug Status Readout (toggle with D key) -->
+      <!-- Controls strip (bottom-left, always visible during play) -->
+      <div id="controls-strip" class="controls-strip qc-hidden" aria-label="Controls">
+        <span class="cs-item"><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> Move</span>
+        <span class="cs-item"><kbd>E</kbd> Use</span>
+        <span class="cs-item"><kbd class="wide">Space</kbd> Bed</span>
+        <span class="cs-item"><kbd>1</kbd> I'm fine</span>
+        <span class="cs-item"><kbd>2</kbd> Call my carer</span>
+        <span class="cs-item"><kbd>3</kbd> Emergency</span>
+        <span class="cs-item"><kbd>P</kbd> Pendant</span>
+      </div>
+
+      <!-- Debug Status Readout (toggle with the ` key) -->
       <div id="debug-hud" class="debug-hud hidden">
-        DEBUG MODE (D) · <span id="debug-coords">x: 2.00, y: 5.50</span>
+        DEBUG MODE (`) · <span id="debug-coords">x: 2.00, y: 5.50</span>
       </div>
 
       <!-- Non-blocking Placeholder Notice -->
@@ -170,11 +152,13 @@
         type="button"
         disabled
       >
-        Sleep
+        Bed
       </button>
     </div>
   </main>
 
+  <!-- All timings and the upload settings (spec Section 15) -->
+  <script src="config.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
