@@ -1276,3 +1276,16 @@ body.is-touch .touch-controls {
   color: #2a2547;
   font-weight: 800;
 }
+
+/* Start screen: the resident description in large text (Section 2) */
+.resident-intro {
+  margin: 10px 0 16px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #f3f0ff;
+  border: 2px solid #c8bdf2;
+  color: #1d1a33;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.35;
+}

@@ -97,6 +97,9 @@
         const dl = el('dl');
         const row = (k, v) => dl.append(el('dt', '', k), el('dd', '', v));
         row('Tasks done', s.tasks);
+        if (s.tasksMissed != null) {
+          row('Tasks missed', s.tasksMissed ? `${s.tasksMissed}: ${(s.tasksMissedNames || []).join(', ')}` : '0');
+        }
         row('Meals', s.meals);
         row('Pills', s.pills);
         row('Front door', s.door);

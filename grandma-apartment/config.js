@@ -15,9 +15,11 @@ window.QC_CONFIG = {
     MEDIUM: { followUpS: 7, escalateS: 12, notify: ['carer', 'family'] },
     HIGH: { followUpS: 4, escalateS: 8, notify: ['ambulance', 'carer', 'family'] },
   },
-  needsHelp: { capS: 18, speedFall: 0.25, speedDizzy: 0.5 },
+  needsHelp: { capS: 18, speedFall: 0.25, speedDizzy: 0.5, speedPills: 0.5 },
   oven: { autoOffS: 3, doorbellAfterS: 3, parcelS: 3, kitchenEmptyS: 6 },
-  pills: { notTakenAfterChimeS: 5, chimeS: { morning: 42, evening: 117 } },
+  pills: { notTakenAfterChimeS: 5, healthEventAfterReminderS: 15, stillBeforeCheckInS: 3, chimeS: { morning: 42, evening: 117 } },
+  meals: { skippedAfterPlannedS: 15, weakSpeed: 0.75 }, // a meal not eaten 15 s after its planned time is skipped
+  inactivity: { sameRoomS: 20, dayOnlyBeforeS: 144 }, // IC: 20 s in one room, during the day only
   sofa: { stillS: 5 },
   dizzy: { stillBeforeCheckInS: 3 },
   heartAttack: { symptomsS: 15, symptomSpeed: 0.5, cameraPromptAfterS: 0, motionPromptAfterS: 3, deathAfterCollapseS: 20 },
@@ -25,7 +27,7 @@ window.QC_CONFIG = {
   fall: { fallbackAfterS: 6, motionOnlyPromptAfterS: 3 },
   healthEvent: { fallbackAfterS: 6 }, // I5-D: fires wherever she is 6 s after the planned time
   night: { toiletAfterBedS: 3 },
-  door: { deadlineS: 140 },
+  door: { deadlineS: 140, bedtimeCheckS: 144 },
   tasks: { washS: 2, eatS: 4, sofaLockS: 5 },
   dayHalfS: 90,
 
@@ -43,7 +45,7 @@ window.QC_CONFIG = {
     alsoDownload: true,
   },
 
-  cSetup: { alertStyles: ['gentle', 'loud'], alertStyleDefault: null, previewS: 2 },
+  cSetup: { alertStyles: ['gentle', 'loud'], alertStyleDefault: null, previewS: 2, meterMax: 28 },
   conditionOrders: ['ABC', 'ACB', 'BAC', 'BCA', 'CAB', 'CBA'],
 
   // Carer phone view (carer.html) listens on this BroadcastChannel

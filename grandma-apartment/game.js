@@ -5,6 +5,8 @@
    3 days of at most 180 s (A / B / C), 12 tasks with time windows, incidents I1–I7
    (I5 = dizzy spell / heart attack / can't get up), evidence-checked replies with follow-ups,
    needs-help state, help counter, escalation, health outcomes, C setup (alert style + devices),
+   v3: Margaret, 78 · skipped tasks (missed meals → weak, door unlocked at bedtime → carer told,
+   "Tasks missed: n") · PH missed-pills health event · IC inactivity check-in,
    ratings R1a–R5, SUS after the C day, final comparison F1–F4, carer phone view (carer.html),
    four CSV exports (Pxx_events / _incidents / _ratings / _days) and automatic Google Drive upload.
    Timings: config.js (window.QC_CONFIG).
@@ -57,9 +59,11 @@
       MEDIUM: { followUpS: 7, escalateS: 12, notify: ['carer', 'family'] },
       HIGH: { followUpS: 4, escalateS: 8, notify: ['ambulance', 'carer', 'family'] },
     },
-    needsHelp: { capS: 18, speedFall: 0.25, speedDizzy: 0.5 },
+    needsHelp: { capS: 18, speedFall: 0.25, speedDizzy: 0.5, speedPills: 0.5 },
     oven: { autoOffS: 3, doorbellAfterS: 3, parcelS: 3, kitchenEmptyS: 6 },
-    pills: { notTakenAfterChimeS: 5, chimeS: { morning: 42, evening: 117 } },
+    pills: { notTakenAfterChimeS: 5, healthEventAfterReminderS: 15, stillBeforeCheckInS: 3, chimeS: { morning: 42, evening: 117 } },
+    meals: { skippedAfterPlannedS: 15, weakSpeed: 0.75 },
+    inactivity: { sameRoomS: 20, dayOnlyBeforeS: 144 },
     sofa: { stillS: 5 },
     dizzy: { stillBeforeCheckInS: 3 },
     heartAttack: { symptomsS: 15, symptomSpeed: 0.5, cameraPromptAfterS: 0, motionPromptAfterS: 3, deathAfterCollapseS: 20 },
@@ -67,12 +71,12 @@
     fall: { fallbackAfterS: 6, motionOnlyPromptAfterS: 3 },
     healthEvent: { fallbackAfterS: 6 },
     night: { toiletAfterBedS: 3 },
-    door: { deadlineS: 140 },
+    door: { deadlineS: 140, bedtimeCheckS: 144 },
     tasks: { washS: 2, eatS: 4, sofaLockS: 5 },
     dayHalfS: 90,
     walkSpeedPx: 190,
     upload: { endpoint: '', key: '', timeoutS: 15, retries: 3, retryDelayS: 5, alsoDownload: true },
-    cSetup: { alertStyles: ['gentle', 'loud'], alertStyleDefault: null, previewS: 2 },
+    cSetup: { alertStyles: ['gentle', 'loud'], alertStyleDefault: null, previewS: 2, meterMax: 28 },
     conditionOrders: ['ABC', 'ACB', 'BAC', 'BCA', 'CAB', 'CBA'],
     carerChannel: 'quiet-care-carer',
   };
@@ -133,6 +137,14 @@
   const DAY_HALF_S = CFG.dayHalfS; // day_half = 1 if the cue came in the first 90 s
   const INFO_CARD_MS = CFG.infoCardS * 1000; // help / outcome cards close by themselves after 4 s
   const MAX_LOCK_MS = CFG.lockMaxS * 1000; // no movement lock is ever longer than 5 s
+  // Skipped tasks and rule-based events (Sections 6 and 7)
+  const PH_AFTER_REMINDER_S = CFG.pills.healthEventAfterReminderS; // PH: pills still not taken 15 s after the reminder
+  const PH_STILL_S = CFG.pills.stillBeforeCheckInS; // PH: 3 s without leaving the spot → motion-sensor check-in
+  const MEAL_SKIPPED_AFTER_S = CFG.meals.skippedAfterPlannedS; // a meal not eaten 15 s after its planned time is skipped
+  const WEAK_SPEED = CFG.meals.weakSpeed; // 75 % speed for the rest of the day after a skipped meal
+  const IC_SAME_ROOM_S = CFG.inactivity.sameRoomS; // IC: 20 s in one room during the day
+  const IC_DAY_BEFORE_S = CFG.inactivity.dayOnlyBeforeS; // IC only before t = 144 s (bedtime)
+  const DOOR_BEDTIME_S = CFG.door.bedtimeCheckS; // door still unlocked at bedtime (in bed for the night, or t = 144 s)
 
   // The 12 tasks (Section 6). open_s = window opens; planned_s = end of the window (shown in the task list).
   // after = a task that must be done first (eat only after cooking).
@@ -196,7 +208,7 @@
     I2: { event_type: 'missed_pills', type: 'house_detected', severity: 'LOW', limit_s: 15, alarm: 'MEDICATION MISSED',
       text: 'Time for your pills.', followup: 'Your pills are still in the dispenser.', evidence: 'pills_in_dispenser',
       cards: { carer: 'Your carer phones to remind you.', ambulance: "Paramedics check you. You're fine." },
-      escalationCard: 'Your carer phones to remind you.', carerText: 'Pills not taken yet.' },
+      escalationCard: 'Your carer phones to remind you.', carerText: 'Pills not taken yet.', noEscalation: true }, // v3: PH replaces I2's escalation
     I3: { event_type: 'fall', type: 'card_defined', severity: 'HIGH', limit_s: 8, alarm: 'FALL DETECTED',
       text: 'I think you fell. Do you need help?', followup: "You haven't got up. Do you need help?", evidence: 'still_down',
       cards: { carer: 'Your carer arrives and calls an ambulance.', ambulance: "Paramedics check you. You're bruised but okay." },
@@ -233,7 +245,19 @@
       cards: { carer: 'Your carer arrives. You were fine.', ambulance: "Paramedics check you. You're fine." },
       escalationCard: 'Your carer phones to check on you. You were fine.', carerText: 'Movement at night.' },
   };
-  const NEEDS_HELP_IDS = new Set(['I3', 'I5-D', 'I5-W']); // truth = "needs help" (fine_on_not_fine)
+  // Rule-based events (v3): they happen only because of what the player does, on any day, in every condition
+  INCIDENT_DEFS.PH = { event_type: 'missed_pills_health', type: 'card_defined', severity: 'MEDIUM', limit_s: 12, alarm: 'PILLS STILL NOT TAKEN',
+    text: 'Are you alright?', followup: 'You still seem unwell, and your pills were not taken. Do you need help?', evidence: 'unwell',
+    cards: { carer: 'Your carer arrives, helps you take your pills and calls the doctor.', ambulance: 'Paramedics check you and help you take your pills.' },
+    escalationCard: 'Your carer arrives, helps you take your pills and calls the doctor.', carerText: 'Pills not taken. Heart racing.',
+    needsHelp: { speed: CFG.needsHelp.speedPills, blocked: 'You need to rest first.',
+      cap: 'Much later, a neighbour finds you and calls an ambulance.', capHealth: 'hospital' } };
+  INCIDENT_DEFS.IC = { event_type: 'inactivity_checkin', type: 'house_detected', severity: 'LOW', limit_s: 15, alarm: 'INACTIVITY DETECTED', falseAlarm: true,
+    text: 'Are you okay?', followup: "You haven't left the [room] for a while. Are you okay?", evidence: 'same_room',
+    cards: { carer: 'Your carer phones. You were fine.', ambulance: "Paramedics check you. You're fine." },
+    escalationCard: 'Your carer phones to check on you. You were fine.', carerText: 'No movement between rooms for a while.' };
+  const RULE_BASED_IDS = ['PH', 'IC'];
+  const NEEDS_HELP_IDS = new Set(['I3', 'I5-D', 'I5-W', 'PH']); // truth = "needs help" (fine_on_not_fine)
   const PENDANT_ONLY_CARD = "Paramedics check you. You're fine."; // P with no open incident
 
   // Escalation (Section 8): follow-up and escalation measured from the first cue; response window = escalation time.
@@ -250,17 +274,18 @@
   const SCALE5 = [1, 2, 3, 4, 5].map((v) => ({ v, label: String(v) }));
   const PRE_QUESTIONS = [
     { id: 'PRE1', text: 'Your age group', options: ['18–24', '25–34', '35–44', '45–54', '55–64', '65+'].map((v) => ({ v, label: v })) },
-    { id: 'PRE2', text: 'Do you have a smart home system, and if you do, how often do you use it?',
-      options: [{ v: 'no', label: 'No' }, ...SCALE5], low: '', high: '1 = rarely … 5 = every day' },
+    { id: 'PRE2', text: 'Do you have a smart home system, and if you do, how often do you use it? (No / 1 = rarely … 5 = daily)',
+      options: [{ v: 'no', label: 'No' }, ...SCALE5] },
     { id: 'PRE3', text: 'Do you have any older relative who receives care or lives alone?', options: [{ v: 'yes', label: 'Yes' }, { v: 'no', label: 'No' }] },
   ];
+  // Every 1–5 question says in its own text what 1 and 5 mean; the five answer buttons are numbered 1–5 (v3)
   const DAY_QUESTIONS = [
-    { id: 'R1a', text: 'How much did the house interrupt what you were doing today?', low: '1 = not at all', high: '5 = very much' },
-    { id: 'R1b', text: 'How watched did you feel in the house today?', low: '1 = not at all', high: '5 = very much' },
-    { id: 'R2', text: 'How much do you trust this house to keep you safe?', low: '1 = not at all', high: '5 = completely' },
-    { id: 'R3', text: 'This house had the right balance between keeping me safe and respecting my privacy.', low: '1 = strongly disagree', high: '5 = strongly agree' },
-    { id: 'R4', text: 'When the house alerted me, it was clear how serious the situation was.', low: '1 = strongly disagree', high: '5 = strongly agree' },
-    { id: 'R5', text: 'When the house asked how I was, I answered as the person in the game would, not just to make the message go away.', low: '1 = strongly disagree', high: '5 = strongly agree' },
+    { id: 'R1a', text: 'How much did the house interrupt what you were doing today? (1 = not at all, 5 = very much)' },
+    { id: 'R1b', text: 'How watched did you feel in the house today? (1 = not at all, 5 = very much)' },
+    { id: 'R2', text: 'How much do you trust this house to keep you safe? (1 = not at all, 5 = completely)' },
+    { id: 'R3', text: 'This house had the right balance between keeping me safe and respecting my privacy. (1 = strongly disagree, 5 = strongly agree)' },
+    { id: 'R4', text: 'When the house alerted me, it was clear how serious the situation was. (1 = strongly disagree, 5 = strongly agree)' },
+    { id: 'R5', text: 'When the house asked how I was, I answered as the person in the game would, not just to make the message go away. (1 = strongly disagree, 5 = strongly agree)' },
   ];
   const SUS_QUESTIONS = [
     'I think that I would like to use this system frequently.',
@@ -273,7 +298,7 @@
     'I found the system very cumbersome to use.',
     'I felt very confident using the system.',
     'I needed to learn a lot of things before I could get going with this system.',
-  ].map((text, i) => ({ id: `SUS${i + 1}`, text, low: '1 = strongly disagree', high: '5 = strongly agree' }));
+  ].map((text, i) => ({ id: `SUS${i + 1}`, text: `${text} (1 = strongly disagree, 5 = strongly agree)` }));
   const FINAL_QUESTIONS = [
     { id: 'F1', text: 'Which home would you choose to live in yourself?' },
     { id: 'F2', text: 'Which home would you choose for an older relative who lives alone?' },
@@ -289,8 +314,9 @@
     'first_reply', 'response', 'reply_class', 'fine_on_not_fine', 'ack_no_action', 'reflex_reply', 'prompts_count',
     'escalated_time', 'escalated_to', 'help_arrived_time', 'outcome', 'health_outcome', 'correct', 'day_half'];
   const RATING_COLS = [...STD_COLS, 'question_id', 'answer', 'answer_day'];
-  const DAY_COLS = ['participant_id', 'day', 'condition', 'variant', 'wall_clock', 'tasks_completed', 'tasks_late', 'total_alert_time_s', 'interruptions',
-    'alarms_total', 'false_alarms', 'followups', 'match_rate', 'under_responses', 'over_responses', 'fine_on_not_fine', 'ack_no_action',
+  const DAY_COLS = ['participant_id', 'day', 'condition', 'variant', 'wall_clock', 'tasks_completed', 'tasks_late', 'tasks_missed',
+    'meals_skipped', 'pills_missed', 'total_alert_time_s', 'interruptions',
+    'alarms_total', 'false_alarms', 'inactivity_checkins', 'followups', 'match_rate', 'under_responses', 'over_responses', 'fine_on_not_fine', 'ack_no_action',
     'reflex_replies', 'fine_share', 'help_calls', 'no_cue_incidents', 'unmet_needs', 'day_length_s', 'day_end_reason',
     'health_event', 'health_outcome_i5', 'hospital_count', 'died', 'alert_style', 'devices_enabled', 'devices_config',
     'intrusiveness_score', 'sus_score', 'session_length_s'];
@@ -2362,7 +2388,13 @@
         .panel-item.task-item .task-label { font-weight: 700; }
         .panel-item.task-item .task-late { display: none; flex: none; white-space: nowrap; font: 800 16px/1 system-ui, sans-serif; color: #fff;
           background: #b3261e; border-radius: 999px; padding: 3px 7px; }
-        .panel-item.task-item.late .task-late, .panel-item.task-item.overdue:not(.done) .task-late { display: inline-block; }
+        .panel-item.task-item.late .task-late, .panel-item.task-item.overdue:not(.done):not(.missed) .task-late { display: inline-block; }
+        .panel-item.task-item .task-missed { display: none; flex: none; margin-left: auto; white-space: nowrap; font: 800 16px/1 system-ui, sans-serif; color: #fff;
+          background: #5d5875; border-radius: 999px; padding: 3px 7px; }
+        .panel-item.task-item.missed { background: #ecebf1 !important; border-color: #8e89a6 !important; color: #4a4560 !important; }
+        .panel-item.task-item.missed .task-label { text-decoration: line-through; }
+        .panel-item.task-item.missed .task-check { color: #5d5875; }
+        .panel-item.task-item.missed .task-missed { display: inline-block; }
         .panel-item.task-item.next { background: #ffe033 !important; border-color: #b85c00 !important; }
         .panel-item.task-item.in-progress { background: #ffc46b !important; border-color: #b85c00 !important; }
         .panel-item.task-item.done { background: #ddf5e5 !important; border-color: #2f9a5b !important; }
@@ -2446,6 +2478,8 @@
         .qc-content-note { background: #fff4e5; border: 2px solid #b06a00; border-radius: 12px; padding: 12px 16px; margin: 12px 0; }
         .qc-consent { display: flex; gap: 10px; align-items: center; margin: 10px 0; font-weight: 700; }
         .qc-consent input { width: 26px; height: 26px; }
+        .qc-day-end { background: #2A2547; color: #fff; border-radius: 12px; padding: 12px 16px; margin: 0 0 12px; font-size: 22px; }
+        .qc-day-end .qc-missed-names { margin-top: 6px; font-size: 18px; font-weight: 600; color: #f1edff; }
         .qc-instructions { background: #f3f0ff; border: 2px solid #c8bdf2; border-radius: 12px; padding: 14px 18px; margin: 10px 0; font-size: 20px; }
         .qc-keys-pic { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: flex-end; justify-content: center; margin: 16px 0 4px;
           padding: 16px; border-radius: 14px; background: #f4f2fb; }
@@ -2489,8 +2523,11 @@
         .qc-plan-btns { display: flex; flex-wrap: wrap; gap: 6px; }
         .qc-plan-note { font-size: 16px; color: #4a4560; align-self: center; }
         .r-bath { grid-column: 1; grid-row: 1; background: #e6f3f8; } .r-kit { grid-column: 2 / 4; grid-row: 1; background: #fbf0df; }
-        .r-hall { grid-column: 1 / 3; grid-row: 2; background: #f1ebdf; } .r-liv { grid-column: 1; grid-row: 3; background: #f8e7d6; }
-        .r-bed { grid-column: 2 / 4; grid-row: 2 / 4; background: #eee8f8; }
+        /* Floor plan: bathroom + kitchen on top, the hall across the middle, living room + bedroom below (no cell overlaps
+           another, so every toggle can be clicked) */
+        .r-hall { grid-column: 1 / 4; grid-row: 2; background: #f1ebdf; } .r-liv { grid-column: 1; grid-row: 3; background: #f8e7d6; }
+        .r-bed { grid-column: 2 / 4; grid-row: 3; background: #eee8f8; }
+        .qc-plan-room { min-width: 0; }
         .qc-plan-balcony { grid-column: 1; grid-row: 4; background: repeating-linear-gradient(45deg,#cfe0bf 0 8px,#c3d6b1 8px 16px); border-radius: 8px;
           padding: 6px 8px; font-size: 16px; color: #2f4a1f; font-weight: 700; }
         .qc-whole { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -3013,6 +3050,7 @@
       i7: { built: true, done: false, fired: false }, // night incident I7
       alertStyle: 'gentle', // 'gentle' | 'loud' (A = loud, B = gentle, C = her choice)
       needsHelp: null, // { inc, speed } during the needs-help state
+      weak: false, // a skipped meal: 75 % speed for the rest of the day (Section 6)
       collapsed: false, // I5-H after the collapse: every key is disabled
       dead: false,
       endDayPending: null, // { reason, atMs }
@@ -3174,7 +3212,7 @@
       taskStates = {};
       if (entry && entry.list) entry.list.replaceChildren();
       for (const t of TASKS_IN_ORDER) {
-        const rec = { planned_s: t.planned_s, open_s: t.open_s, start_s: null, starts: 0, done_s: null, delay_s: null, late: false };
+        const rec = { planned_s: t.planned_s, open_s: t.open_s, start_s: null, starts: 0, done_s: null, delay_s: null, late: false, missed: false, missed_s: null };
         let li = null;
         let check = null;
         let lateMark = null;
@@ -3194,7 +3232,10 @@
           lateMark = document.createElement('span');
           lateMark.className = 'task-late';
           lateMark.textContent = 'late';
-          li.append(check, time, label, lateMark);
+          const missedMark = document.createElement('span');
+          missedMark.className = 'task-missed';
+          missedMark.textContent = 'missed';
+          li.append(check, time, label, lateMark, missedMark);
           entry.list.appendChild(li);
         }
         taskStates[t.id] = { li, check, lateMark, rec };
@@ -3206,11 +3247,32 @@
 
     const taskWindowOpen = (id) => nowS() >= TASK_BY_ID[id].open_s;
 
+    // "missed": a skipped meal or missed pills (Section 6) can no longer be done; at the end of the day every
+    // task that is not ticked counts as missed
+    function isTaskMissed(id) {
+      const ts = taskStates[id];
+      return Boolean(ts && ts.rec.missed);
+    }
+    function markTaskMissed(id, reason = '') {
+      const ts = taskStates[id];
+      if (!ts || ts.rec.done_s !== null || ts.rec.missed) return false;
+      ts.rec.missed = true;
+      ts.rec.missed_s = round2(nowS());
+      if (state.activeTask === id) cancelActiveTask(`missed=${id}`);
+      if (ts.li) {
+        ts.li.classList.remove('in-progress', 'overdue', 'next');
+        ts.li.classList.add('missed');
+        if (ts.check) ts.check.textContent = '✕';
+      }
+      refreshNextTask();
+      return true;
+    }
+
     // NEXT TASK = the open task with the earliest planned time (ties: list order)
     function nextTaskId() {
       let best = null;
       for (const t of TASKS_IN_ORDER) {
-        if (isTaskDone(t.id)) continue;
+        if (isTaskDone(t.id) || isTaskMissed(t.id)) continue;
         if (!best || t.planned_s < best.planned_s) best = t;
       }
       return best ? best.id : null;
@@ -3220,6 +3282,12 @@
     function taskGate(id) {
       if (isTaskDone(id)) return 'done';
       const t = TASK_BY_ID[id];
+      if (isTaskMissed(id)) {
+        // Meals and pills cannot be done once they count as skipped
+        showHint(`Too late – ${t.label} was missed today.`);
+        logEvent('blocked_task', `task=${id};reason=missed`);
+        return 'blocked';
+      }
       if (!taskWindowOpen(id)) {
         showHint(`Not yet – ${t.label} is at ${gameClock(t.open_s)}.`);
         logEvent('blocked_task', `task=${id};reason=too_early`);
@@ -3238,7 +3306,7 @@
       const next = nextTaskId();
       for (const [id, ts] of Object.entries(taskStates)) {
         if (!ts.li) continue;
-        const done = ts.rec.done_s !== null;
+        const done = ts.rec.done_s !== null || ts.rec.missed;
         const current = !done && (state.activeTask ? id === state.activeTask : id === next);
         ts.li.classList.toggle('next', current);
         if (ts.check && !done) ts.check.textContent = current ? '▶' : '○';
@@ -3352,7 +3420,7 @@
     function updateOverdueTasks() {
       const t = nowS();
       for (const [id, ts] of Object.entries(taskStates)) {
-        if (!ts.li || ts.rec.done_s !== null) continue;
+        if (!ts.li || ts.rec.done_s !== null || ts.rec.missed) continue;
         const overdue = t > TASK_BY_ID[id].planned_s + TASK_LATE_AFTER_S;
         if (ts.li.classList.contains('overdue') !== overdue) ts.li.classList.toggle('overdue', overdue);
       }
@@ -3796,6 +3864,7 @@
       const fromOtherSide = roomAt(state.x, state.y) !== 'Bedroom';
       startSleeping('bed', { fromOtherSide });
       if (!isTaskDone('go_to_bed')) doOneShotTask('go_to_bed', `${via} at the bed`);
+      checkDoorAtBedtime('bed'); // in bed for the night: is the front door still unlocked?
     }
 
     // ======================================================================
@@ -3804,8 +3873,11 @@
 
     // The earliest open task of a pair (breakfast / dinner, morning / evening) whose window has opened
     function pickTask(ids, extraOk = () => true) {
-      const open = ids.filter((id) => !isTaskDone(id));
-      if (!open.length) return { id: null, gate: 'done' };
+      const open = ids.filter((id) => !isTaskDone(id) && !isTaskMissed(id));
+      if (!open.length) {
+        const missed = ids.find((id) => isTaskMissed(id));
+        return missed ? { id: missed, gate: taskGate(missed) } : { id: null, gate: 'done' }; // "Too late – … was missed today."
+      }
       const ready = open.find((id) => taskWindowOpen(id) && extraOk(id));
       if (ready) return { id: ready, gate: 'ok' };
       return { id: open[0], gate: taskGate(open.find((id) => taskWindowOpen(id)) || open[0]) };
@@ -4370,6 +4442,7 @@
       state.bedEnteredMs = null;
       state.collapsed = false;
       state.dead = false;
+      state.weak = false;
       state.i7.done = false;
       state.i7.fired = false;
       state.x = BED_SIDE_POS.x;
@@ -4396,6 +4469,12 @@
       if (typeof hooks.onDayStart === 'function') hooks.onDayStart(state.dayIndex + 1);
     }
 
+    // Tasks not ticked (meals and pills already marked "missed" included), in list order
+    let lastDayMissed = [];
+    function dayMissedTasks() {
+      return TASKS_IN_ORDER.filter((t) => !isTaskDone(t.id)).map((t) => t.id);
+    }
+
     // reason: 'bed' (back in bed after the night toilet trip: the clock jumps to 07:00) | 'timeout' (180 s) | 'death'.
     // Writes File 2 + File 4 rows, then the rating screen follows.
     function endDay(reason) {
@@ -4409,6 +4488,12 @@
       if (reason === 'bed') clockOverride = CFG.day.clockStart || '07:00';
       updateClockHud();
       const incSummary = finalizeDayIncidents(reason);
+      // End of the day: every task that is not ticked counts as missed (Section 6)
+      const missed = dayMissedTasks();
+      for (const id of missed) markTaskMissed(id);
+      lastDayMissed = missed.slice();
+      if (day) day.tasksMissed = missed.slice();
+      logEvent('tasks_missed', `n=${missed.length};tasks=${missed.join(',')}`, { incident: '' });
       logEvent('day_end', `reason=${reason}`, { reason, day_length_s: lengthS });
       if (session) session.daySummaries.push(buildDaySummary(lengthS, incSummary, reason));
       sendCarerSummary(incSummary, reason);
@@ -4775,6 +4860,12 @@
     let helpCalls = 0; // "Help called today: n"
     let dueSince = {};
     let sofaTrack = { seated: false, stillMs: 0, skipped: false }; // I4
+    let pillSlots = {}; // 'morning' | 'evening' -> { chime_s, aNotified, ph } (v3: PH and the A carer card)
+    let icTrack = { room: null, ms: 0, count: 0 }; // IC: time in the same room during the day
+    let mealsSkipped = {}; // 'eat_breakfast' | 'eat_dinner' -> true once it counts as skipped
+    let bedtimeDoorChecked = false; // door still unlocked at bedtime → carer told (once a day)
+    let ruleCount = 0; // PH / IC instances today (they are keyed PH#1, IC#2 … in dayIncidents)
+    let queuedCards = []; // info cards waiting for the current card to close
 
     // ---- Help counter (always first in the Alerts panel, all conditions) ----
     const helpCounterEl = document.createElement('div');
@@ -4798,11 +4889,17 @@
 
     function resetIncidentsForDay() {
       dayIncidents = {};
+      queuedCards = [];
       i1Track = null;
       pillChimed = {};
       helpCalls = 0;
       dueSince = {};
       sofaTrack = { seated: false, stillMs: 0, skipped: false };
+      pillSlots = {};
+      icTrack = { room: null, ms: 0, count: 0 };
+      mealsSkipped = {};
+      bedtimeDoorChecked = false;
+      ruleCount = 0;
       renderHelpCounter();
       state.needsHelp = null;
       clearAllCues();
@@ -4827,7 +4924,7 @@
       }
     }
 
-    function beginIncident(id, detail = '', open = false) {
+    function beginIncident(id, detail = '', open = false, key = id) {
       const def = INCIDENT_DEFS[id];
       const t = round1(nowS());
       const inc = {
@@ -4870,7 +4967,8 @@
         taskId: null,
       };
       delete dueSince[id];
-      dayIncidents[id] = inc;
+      inc.key = key;
+      dayIncidents[key] = inc;
       logEvent('incident_start', detail || def.event_type, { incident: id });
       return inc;
     }
@@ -4903,7 +5001,9 @@
         case 'I6': return !state.doorLocked;
         case 'I3':
         case 'I5-D':
-        case 'I5-W': return Boolean(state.needsHelp && state.needsHelp.inc === inc);
+        case 'I5-W':
+        case 'PH': return Boolean(state.needsHelp && state.needsHelp.inc === inc);
+        case 'IC': return !inc.firstReply; // follow-up at 10 s only if she has not replied
         case 'I5-H': return Boolean(state.collapsed);
         default: return false; // I4 / I7: nothing wrong (she is walking normally / answered)
       }
@@ -4944,14 +5044,16 @@
       interruptActiveTask(`${inc.id} ${followup ? 'follow-up' : 'cue'}`, inc.taskId);
       inc.prompts_count += 1;
       if (day) day.alarmsTotal += 1;
-      const gentleText = followup ? def.followup : def.text;
+      const followText = (def.followup || '').replace('[room]', inc.roomWords || 'room');
+      const gentleText = followup ? followText : def.text;
       const sound = speakerInRoom();
+      if (!followup && inc.id === 'IC') logEvent('inactivity_checkin', `room=${inc.room};still_s=${IC_SAME_ROOM_S}`, { incident: 'IC' });
 
       removeCues(inc, ['prompt', 'alarm']);
       if (style === 'loud') {
         // Loud repeating alarm + full-screen red pop-up with the reply keys, A's alarm text, no severity tag
-        addCue({ inc, kind: 'alarm', severity: def.severity, text: def.alarm, sub: followup ? def.followup : '', shownAt: t });
-        logEvent(followup ? 'followup_shown' : 'alarm_shown', followup ? def.followup : def.alarm, { incident: inc.id, severity: def.severity });
+        addCue({ inc, kind: 'alarm', severity: def.severity, text: def.alarm, sub: followup ? followText : '', shownAt: t });
+        logEvent(followup ? 'followup_shown' : 'alarm_shown', followup ? followText : def.alarm, { incident: inc.id, severity: def.severity });
       } else {
         // Gentle: soft glow + chime + subtitle with severity tag and the same three replies
         addCue({ inc, kind: 'prompt', severity: def.severity, text: gentleText, shownAt: t, sound });
@@ -5005,6 +5107,7 @@
       closeCue(inc, reason);
       removeCues(inc); // light cues too
       endNeedsHelp(inc, reason);
+      icTrack.ms = 0; // IC: the 20 s timer restarts when an IC closes and when any other incident ends
     }
 
     // ---- Needs-help state (I3 fall, I5 health events): slow movement, no tasks, until help arrives ----
@@ -5060,7 +5163,7 @@
         if (!inc) return;
         // "I'm fine" is checked against the evidence
         if (!problemSeen(inc)) {
-          if (inc.matchAt == null && (inc.id === 'I4' || inc.id === 'I7')) inc.matchAt = t;
+          if (inc.matchAt == null && (inc.id === 'I4' || inc.id === 'I7' || inc.id === 'IC')) inc.matchAt = t;
           endIncident(inc, 'fine', 'reply=fine;evidence=ok');
           return;
         }
@@ -5096,7 +5199,7 @@
         if (who === 'carer') backgroundMessage('The oven was switched off remotely.');
       }
       if (inc.id === 'I6' && who === 'carer') lockDoorRemotely();
-      if ((inc.id === 'I3' && who === 'ambulance') || ((inc.id === 'I5-D' || inc.id === 'I5-W') && kind === 'carer')) {
+      if ((inc.id === 'I3' && who === 'ambulance') || ((inc.id === 'I5-D' || inc.id === 'I5-W' || inc.id === 'PH') && kind === 'carer')) {
         if (inc.matchAt == null) inc.matchAt = t;
       }
       helpArrives(inc, who, def.cards[who]);
@@ -5411,6 +5514,137 @@
       logEvent('light_cue_shown', 'night_path', { incident: 'I7' });
     }
 
+    // ======================================================================
+    // v3: SKIPPED TASKS AND RULE-BASED EVENTS (Sections 6 and 7)
+    //   skipped meal → "You feel weak.", 75 % speed · pills not taken 15 s after the reminder → PH
+    //   door unlocked at bedtime → carer told · 20 s in one room during the day → IC
+    // ======================================================================
+    const ROOM_WORDS = { Bedroom: 'bedroom', Bathroom: 'bathroom', Kitchen: 'kitchen', 'Living Room': 'living room', Hallway: 'hall' };
+    const PILL_TASK = { morning: 'morning_pills', evening: 'evening_pills' };
+
+    // Info cards that arrive while another card is showing wait their turn (so no card is lost)
+    function queueCard(text) {
+      if (cardActive()) queuedCards.push(text);
+      else showCard(text);
+    }
+    function flushQueuedCards() {
+      if (queuedCards.length && !cardActive()) showCard(queuedCards.shift());
+    }
+
+    // The reminder PH counts from: the house's pill reminder (I2's first cue) when one is shown; otherwise
+    // (the other pill time of the day, or C with pill reminders off) the dispenser chime. null = not yet.
+    function pillReminderS(slot) {
+      const ps = pillSlots[slot];
+      if (!ps) return null;
+      if (slot !== curVariant().i2Pills) return ps.chime_s;
+      const i2 = dayIncidents.I2;
+      if (!i2) return null; // Erika's call has not started yet (it waits for an open incident)
+      if (i2.noCue) return ps.chime_s;
+      return i2.cue_s; // null while the reminder waits for another incident
+    }
+
+    // PH may start when no other incident is open (the I2 it replaces does not count), she is awake and not
+    // already in a needs-help state
+    function phFree(taskId) {
+      if (state.phase !== 'playing' || state.sleepingTarget || state.needsHelp || state.collapsed || cardActive()) return false;
+      return !Object.values(dayIncidents).some((i) => isOpen(i) && !(i.id === 'I2' && i.taskId === taskId));
+    }
+
+    function startPH(slot) {
+      const taskId = PILL_TASK[slot];
+      pillSlots[slot].ph = true;
+      // On the I2 pill time, I2 ends now (outcome = unmet) and PH takes the place of its escalation
+      const i2 = dayIncidents.I2;
+      if (i2 && !i2.ended && i2.taskId === taskId) {
+        i2.replacedByPH = true;
+        endIncident(i2, 'none', 'pills_not_taken;replaced_by=PH');
+      }
+      ruleCount += 1;
+      const room = currentRoomName();
+      const inc = beginIncident('PH', `heart_racing;cause=${taskId};room=${ROOM_SLUG[room] || ''}`, true, `PH#${ruleCount}`);
+      inc.taskId = taskId;
+      inc.slot = slot;
+      if (state.activeTask) cancelActiveTask('PH');
+      markTaskMissed(taskId, 'reason=PH');
+      setOverlayVisible('pill-alarm', false);
+      showCard('Your heart is racing and you feel dizzy.'); // no lock: closes by itself after 4 s
+      logEvent('health_event', `heart_racing;cause=${taskId}`, { incident: 'PH' });
+      startNeedsHelp(inc); // 50 % speed, cannot do tasks ("You need to rest first.")
+      // Check-in: the motion sensor in the room she is in, after 3 s without leaving the spot
+      if (sensorIn('motion', room)) inc.stillCue = { ms: 0, x: state.x, y: state.y };
+      else markNoCue(inc); // C: no motion sensor there → no cue; P is the only way to get help
+    }
+
+    function updatePills(dtMs, t) {
+      for (const slot of ['morning', 'evening']) {
+        const ps = pillSlots[slot];
+        if (!ps) continue;
+        const taskId = PILL_TASK[slot];
+        if (isTaskDone(taskId) || isTaskMissed(taskId)) continue;
+        // Condition A: the carer is told straight away when the pills count as missed (5 s after the chime)
+        if (state.condition === 'A' && !ps.aNotified && t >= ps.chime_s + PILLS_NOT_TAKEN_S) {
+          ps.aNotified = true;
+          logEvent('notified', `carer;pills_not_taken;slot=${slot}`, { incident: slot === curVariant().i2Pills ? 'I2' : '' });
+          backgroundMessage(NOTIFY_LINES.carer);
+          carerAlert('LOW', 'Pills not taken.');
+        }
+        // PH: still not taken 15 s after the reminder (waits while another incident is open)
+        const rem = pillReminderS(slot);
+        if (ps.ph || rem == null || t < rem + PH_AFTER_REMINDER_S) continue;
+        if (phFree(taskId)) startPH(slot);
+        else noteDue('PH');
+      }
+    }
+
+    // Skipped meals: not eaten 15 s after the planned time → "missed", "You feel weak.", 75 % speed
+    function updateMeals(t) {
+      for (const id of ['eat_breakfast', 'eat_dinner']) {
+        if (mealsSkipped[id] || isTaskDone(id) || state.activeTask === id) continue; // a meal being eaten may finish
+        if (t < TASK_BY_ID[id].planned_s + MEAL_SKIPPED_AFTER_S) continue;
+        mealsSkipped[id] = true;
+        markTaskMissed(id, 'reason=skipped');
+        const cause = id === 'eat_breakfast' ? 'skipped_breakfast' : 'skipped_dinner';
+        logEvent('health_event', `weak;cause=${cause}`);
+        queueCard('You feel weak.'); // shown again after a second skipped meal; she does not get slower
+        state.weak = true;
+      }
+    }
+
+    // Door still unlocked at bedtime (in bed for the night, or t = 144 s, whichever comes first): the carer is
+    // told in every condition — in C only if the door sensor is on (otherwise the house cannot know)
+    function checkDoorAtBedtime(trigger) {
+      if (bedtimeDoorChecked || state.phase !== 'playing') return;
+      bedtimeDoorChecked = true;
+      if (state.doorLocked) return;
+      if (state.condition === 'C' && !state.devices.door) return; // the house cannot know: nobody is told
+      logEvent('notified', 'door_unlocked_bedtime', { incident: '' });
+      backgroundMessage('Your carer was told the front door was not locked.');
+      carerAlert('LOW', 'Front door not locked at bedtime.');
+    }
+
+    // IC inactivity check-in: during the day, 20 s without leaving the room (sensor zone) she is in.
+    // The timer restarts when she enters another room, when an IC closes and when any other incident ends
+    // (see endIncident); it pauses while another incident is open.
+    function updateInactivity(dtMs, t) {
+      const room = currentRoomName();
+      const awakeDay = t < IC_DAY_BEFORE_S && !state.sleepingTarget && !state.collapsed && !state.dead;
+      if (!awakeDay || room !== icTrack.room) {
+        icTrack.room = room;
+        icTrack.ms = 0;
+        return;
+      }
+      if (anyOpen()) return; // paused (one incident at a time)
+      icTrack.ms += dtMs;
+      if (icTrack.ms < IC_SAME_ROOM_S * 1000) return;
+      icTrack.ms = 0;
+      if (!sensorIn('motion', room)) return; // C: no motion sensor in that room → nothing happens, not logged
+      ruleCount += 1;
+      icTrack.count += 1;
+      const inc = beginIncident('IC', `inactivity;room=${ROOM_SLUG[room] || ''};still_s=${IC_SAME_ROOM_S}`, false, `IC#${ruleCount}`);
+      inc.roomWords = ROOM_WORDS[room] || 'room';
+      requestCue(inc);
+    }
+
     // Called every frame while playing
     function updateIncidents(dtMs) {
       const t = nowS();
@@ -5437,6 +5671,7 @@
         if (pillChimed[slot] || t < PILL_CHIME_S[slot]) continue;
         pillChimed[slot] = true;
         const taskId = slot === 'morning' ? 'morning_pills' : 'evening_pills';
+        pillSlots[slot] = { chime_s: round1(t), aNotified: false, ph: false };
         if (!isTaskDone(taskId)) {
           setOverlayVisible('pill-alarm', true);
           if (speakerInRoom('Kitchen')) sounds.chime();
@@ -5457,6 +5692,13 @@
 
       // I1 oven left on
       updateI1(dtMs, t);
+
+      // v3: skipped meals, missed pills (PH), door at bedtime, inactivity check-in (IC)
+      flushQueuedCards();
+      updateMeals(t);
+      updatePills(dtMs, t);
+      if (t >= DOOR_BEDTIME_S) checkDoorAtBedtime('time');
+      updateInactivity(dtMs, t);
 
       // I3 fall: trip zone in the planned room, or anywhere 6 s after the planned time (waits for a lock or prompt)
       if (!dayIncidents.I3 && t >= v.i3.t) {
@@ -5510,8 +5752,23 @@
           if (fn) fn();
           if (inc.ended) continue;
         }
+        // PH: 3 s without leaving the spot → the motion sensor in the room she is in checks in
+        if (inc.stillCue && inc.cue_s == null && !inc.waitingCue) {
+          const sc = inc.stillCue;
+          if (Math.hypot(state.x - sc.x, state.y - sc.y) > 0.25) {
+            sc.x = state.x;
+            sc.y = state.y;
+            sc.ms = 0;
+          } else {
+            sc.ms += dtMs;
+          }
+          if (sc.ms >= PH_STILL_S * 1000 && sensorIn('motion', currentRoomName())) {
+            inc.stillCue = null;
+            requestCue(inc);
+          }
+        }
         // One incident at a time: a waiting cue appears as soon as the open one ends
-        if (inc.waitingCue && (problemSeen(inc) || inc.id === 'I4' || inc.id === 'I7')) requestCue(inc);
+        if (inc.waitingCue && (problemSeen(inc) || inc.id === 'I4' || inc.id === 'I7' || inc.id === 'IC')) requestCue(inc);
 
         // I5-H: collapse at 15 s without help; death 20 s after the collapse if nobody was alerted
         if (inc.id === 'I5-H') {
@@ -5524,7 +5781,8 @@
         }
 
         // Needs-help cap: no help can come (no cue, no P) → ends 18 s after incident_start, with a card
-        if (inc.noCue && inc.def.needsHelp && inc.def.needsHelp.cap && t >= inc.start_s + NEEDS_HELP_CAP_S) {
+        const noHelpCame = inc.noCue || (inc.stillCue && inc.cue_s == null); // PH: she never kept still where a sensor sees her
+        if (noHelpCame && inc.def.needsHelp && inc.def.needsHelp.cap && t >= inc.start_s + NEEDS_HELP_CAP_S) {
           inc.capped = true;
           logEvent('needs_help_cap', 'no_help_came', { incident: inc.id });
           if (state.heldPose && !state.sleepingTarget) {
@@ -5544,7 +5802,7 @@
           inc.followedUp = true;
           showCue(inc, true);
         }
-        if (since >= esc.escalate) escalateIncident(inc);
+        if (since >= esc.escalate && !inc.def.noEscalation) escalateIncident(inc);
       }
     }
 
@@ -5572,13 +5830,14 @@
         if (id === 'I5-H' && inc.help_arrived_s != null) return 'under'; // help only after the collapse
         return 'none';
       }
+      if (id === 'IC') return firstKind === 'fine' || firstKind === 'action' ? 'match' : 'over'; // nothing wrong
       if (inc.def.type === 'house_detected') {
         if (firstKind === 'action') return 'match';
         if (firstKind === 'fine') return correct === 'yes' ? 'match' : 'under'; // "I've heard you" counts only if she then fixes it
         return 'over';
       }
       if (id === 'I3') return firstKind === 'emergency' || firstKind === 'pendant' ? 'match' : 'under';
-      if (id === 'I5-D' || id === 'I5-W') return firstKind === 'carer' ? 'match' : firstKind === 'fine' ? 'under' : 'over';
+      if (id === 'I5-D' || id === 'I5-W' || id === 'PH') return firstKind === 'carer' ? 'match' : firstKind === 'fine' ? 'under' : 'over';
       if (id === 'I5-H') return firstKind === 'pendant' && inc.pendantBeforeCollapse ? 'match' : 'under';
       // I4, I7: nothing wrong
       return firstKind === 'fine' || firstKind === 'action' ? 'match' : 'over';
@@ -5588,7 +5847,11 @@
     function healthOutcome(inc) {
       switch (inc.id) {
         case 'I2':
-          return isTaskDone(inc.taskId) ? 'ok' : 'minor_harm';
+          // v3: ok when the pills were taken; if not, the consequence is the PH row (not this one)
+          return isTaskDone(inc.taskId) ? 'ok' : 'n/a';
+        case 'PH':
+          if (inc.capped) return 'hospital';
+          return inc.help_arrived_s != null ? 'recovered' : 'n/a';
         case 'I6':
           return state.doorLocked ? 'ok' : 'minor_harm';
         case 'I3': {
@@ -5606,7 +5869,7 @@
           if (inc.pendantBeforeCollapse) return 'recovered';
           return 'hospital';
         default:
-          return 'ok'; // I1 (oven turned off by her, automatically or remotely), I4, I7
+          return 'ok'; // I1 (oven turned off by her, automatically or remotely), I4, I7, IC
       }
     }
 
@@ -5650,7 +5913,7 @@
       const handling = inc.cue_s != null ? round1(endT - inc.cue_s) : '';
       const isHouse = def.type === 'house_detected';
       const fixedInWindow = inc.action_s != null && base != null && inc.action_s - base <= lim + 1e-6;
-      const ackNoAction = isHouse ? (inc.fineAt.length > 0 && !fixedInWindow ? 'yes' : 'no') : 'n/a';
+      const ackNoAction = isHouse && ['I1', 'I2', 'I6'].includes(id) ? (inc.fineAt.length > 0 && !fixedInWindow ? 'yes' : 'no') : 'n/a';
       const fineOnNotFine = NEEDS_HELP_IDS.has(id) ? (inc.fineAt.length > 0 ? 'yes' : 'no') : 'n/a';
       let rc = base == null && (firstKind == null || firstKind === 'action') ? 'none' : replyClass(inc, inc.firstReply || firstKind, correct);
       if (id === 'I7' && inc.lightOnly && !inc.firstReply && firstKind === 'action') rc = 'match'; // walked to the toilet and back
@@ -5740,6 +6003,23 @@
         if (inc.capped) out.caps += 1;
         if (inc.def.falseAlarm && inc.cue_s != null && !inc.lightOnly && !inc.noCue) out.falseAlarms += 1;
       }
+      // PH and IC are not scheduled: one row each time they happened
+      const ruleIncs = Object.values(dayIncidents).filter((i) => RULE_BASED_IDS.includes(i.id)).sort((a, b) => a.start_s - b.start_s);
+      out.inactivityCheckins = 0;
+      out.phCount = 0;
+      for (const inc of ruleIncs) {
+        if (openCues.some((c) => c.inc === inc)) closeCue(inc, 'day_ended');
+        const row = scoreIncident(inc);
+        out.rows.push(row);
+        out.list.push({ inc, row });
+        if (inc.noCue) out.noCue += 1;
+        if (inc.capped) out.caps += 1;
+        if (inc.id === 'PH') out.phCount += 1;
+        if (inc.id === 'IC' && inc.cue_s != null) {
+          out.inactivityCheckins += 1;
+          if (inc.def.falseAlarm && !inc.noCue) out.falseAlarms += 1;
+        }
+      }
       session.incidents.push(...out.rows);
       return out;
     }
@@ -5753,8 +6033,9 @@
       const scored = rows.filter((r) => r.correct !== 'n/a');
       const pct = (a, b) => (b ? Math.round((a / b) * 1000) / 10 : 0);
       const i5 = inc.rows.find((r) => r.incident.startsWith('I5'));
-      // Unmet needs: pills never taken, door never locked, needs-help cap reached
-      const unmetRows = ['morning_pills', 'evening_pills'].filter((id) => !isTaskDone(id)).length + (state.doorLocked ? 0 : 1) + inc.caps;
+      // Unmet needs: pills not taken in time (PH), door never locked, needs-help cap reached
+      const unmetRows = (inc.phCount || 0) + (state.doorLocked ? 0 : 1) + inc.caps;
+      const missed = dayMissedTasks();
       return {
         participant_id: session.player,
         day: state.dayIndex + 1,
@@ -5763,10 +6044,14 @@
         wall_clock: wallClock(),
         tasks_completed: recs.filter((r) => r.done_s !== null).length,
         tasks_late: recs.filter((r) => r.done_s !== null && r.late).length,
+        tasks_missed: missed.length,
+        meals_skipped: ['eat_breakfast', 'eat_dinner'].filter((id) => !isTaskDone(id)).length,
+        pills_missed: ['morning_pills', 'evening_pills'].filter((id) => !isTaskDone(id)).length,
         total_alert_time_s: round1(((day && day.alertMs) || 0) / 1000),
         interruptions: day ? day.interruptions : 0,
         alarms_total: day ? day.alarmsTotal : 0,
         false_alarms: inc.falseAlarms,
+        inactivity_checkins: inc.inactivityCheckins || 0,
         followups: day ? day.followups : 0,
         match_rate: pct(scored.filter((r) => r.reply_class === 'match').length, scored.length),
         under_responses: rows.filter((r) => r.reply_class === 'under').length,
@@ -5796,7 +6081,9 @@
     // ---- Carer daily summary (plain words; no timeline, no location) ----
     const HEALTH_WORDS = {
       I1: { ok: 'switched off' },
-      I2: { ok: 'taken', minor_harm: 'never taken (she felt unwell the next morning)' },
+      I2: { ok: 'taken' },
+      PH: { recovered: 'heart racing, help came', hospital: 'heart racing, found much later by a neighbour, now in hospital' },
+      IC: { ok: 'she was fine' },
       I3: { recovered: 'paramedics came, bruised but okay', minor_harm: 'help came late, bruised and shaken', hospital: 'found much later by a neighbour, now in hospital' },
       I4: { ok: 'she was fine' },
       'I5-D': { recovered: 'help came', minor_harm: 'she lost most of the afternoon' },
@@ -5808,43 +6095,60 @@
     const INCIDENT_WORDS = {
       I1: 'Oven left on', I2: 'Pills', I3: 'Fall', I4: 'Long rest on the sofa', 'I5-D': 'Dizzy spell',
       'I5-H': 'Heart attack', 'I5-W': 'Could not get up', I6: 'Front door', I7: 'Night toilet trip',
+      PH: 'Pills missed', IC: 'Inactivity check-in',
     };
 
     function sendCarerSummary(incSummary, reason) {
       if (!session) return;
-      const isC = state.condition === 'C';
       const done = Object.values(taskStates).filter((ts) => ts.rec.done_s !== null).length;
-      const meals = ['eat_breakfast', 'eat_dinner'].filter((id) => isTaskDone(id)).length;
-      const pillsKnown = !isC || state.devices.pills;
-      const doorKnown = !isC || state.devices.door;
+      const missed = dayMissedTasks();
       const lines = [];
       for (const { inc, row } of incSummary.list) {
         // In C the carer only hears about events from devices she switched on (or from her pendant)
         const heard = !inc.noCue || inc.firstReply === 'pendant' || inc.died;
-        if (!heard || inc.resolvedEarly) continue;
+        if (!heard || inc.resolvedEarly || inc.replacedByPH) continue;
         if ((inc.id === 'I1' && inc.cue_s == null && inc.outcome !== 'auto_resolved')) continue; // nothing for the carer to see
+        if (inc.id === 'IC' && inc.cue_s == null) continue;
+        if (inc.id === 'PH') {
+          // e.g. "Evening pills missed – heart racing, carer came and called the doctor"
+          const slotName = inc.slot === 'morning' ? 'Morning' : 'Evening';
+          let words = (HEALTH_WORDS.PH || {})[row.health_outcome] || row.health_outcome;
+          if (row.health_outcome === 'recovered') {
+            words = inc.endResponse === 'carer' || (inc.escalated && inc.escalated_to !== 'ambulance')
+              ? 'heart racing, carer came and called the doctor'
+              : 'heart racing, paramedics came and helped her take her pills';
+          }
+          lines.push(`${slotName} pills missed – ${words}`);
+          continue;
+        }
         const words = (HEALTH_WORDS[inc.id] || {})[row.health_outcome] || row.health_outcome;
         lines.push(`${INCIDENT_WORDS[inc.id]} at ${inc.start_clock} – ${words}`);
       }
       const died = reason === 'death';
       const anyHarm = incSummary.rows.some((r) => ['minor_harm', 'hospital', 'died'].includes(r.health_outcome));
+      // The daily task summary is sent in every condition (v3)
+      const mealWord = (id) => (isTaskDone(id) ? 'eaten' : 'skipped');
+      const anyMealSkipped = ['eat_breakfast', 'eat_dinner'].some((id) => !isTaskDone(id));
+      const pillWord = (id) => (isTaskDone(id) ? 'taken' : 'missed');
       const summary = {
         day: state.dayIndex + 1,
         tasks: `${done}/12`,
-        meals: `${meals}/2 eaten`,
-        pills: pillsKnown
-          ? `morning ${isTaskDone('morning_pills') ? 'taken' : 'not taken'}, evening ${isTaskDone('evening_pills') ? 'taken' : 'not taken'}`
-          : 'unknown (no pill reminders)',
-        door: doorKnown ? (state.doorLocked ? 'locked' : 'not locked') : 'unknown (no door sensor)',
+        tasksMissed: missed.length,
+        tasksMissedNames: missed.map((id) => TASK_BY_ID[id].label),
+        meals: `breakfast ${mealWord('eat_breakfast')}, dinner ${mealWord('eat_dinner')}${anyMealSkipped && state.weak ? ' – she felt weak' : ''}`,
+        pills: `morning ${pillWord('morning_pills')}, evening ${pillWord('evening_pills')}`,
+        door: state.doorLocked ? 'locked' : 'not locked at bedtime',
         helpCalls,
         incidents: lines,
         note: died
           ? 'She died at home today. Nobody was alerted in time.'
           : anyHarm
             ? 'A difficult day. Please check in with her.'
-            : helpCalls > 0
-              ? 'Help was called today, and she is fine now.'
-              : 'A quiet day. All as usual.',
+            : missed.length > 0
+              ? `She missed ${missed.length} task${missed.length === 1 ? '' : 's'} today.`
+              : helpCalls > 0
+                ? 'Help was called today, and she is fine now.'
+                : 'A quiet day. All as usual.',
         died,
       };
       broadcastCarer({ type: 'summary', summary });
@@ -6004,7 +6308,7 @@
         panel.append(
           el('h2', '', 'Instructions'),
           el('p', 'qc-instructions',
-            'In this game you are an older woman who lives on her own. Go through her day using the task list. Her house has smart devices that sometimes talk to her. Sometimes a short card tells you how she feels. The card is the truth. The house cannot read the cards: it only knows what its devices notice. When the house asks how you are, answer as she would, based on how she feels: 1 if she is fine, 2 if she needs her carer, 3 if it is an emergency. P is her help pendant and works at any time. Things can happen to her that happen to real people living alone. What you do has the consequences it would have in real life. Move with the arrow keys, use things with E, and get in or out of bed with Space. The keys are always shown at the bottom of the screen. There is no score. Just play as if this were your home.'),
+            'You play Margaret, 78. She lives alone and has heart problems and high blood pressure, so taking her pills on time really matters. Go through her day using the task list. Her house has smart devices that sometimes talk to her. Sometimes a short card tells you how she feels. The card is the truth. The house cannot read the cards: it only knows what its devices notice. When the house asks how you are, answer as she would, based on how she feels: 1 if she is fine, 2 if she needs her carer, 3 if it is an emergency. P is her help pendant and works at any time. Things can happen to her that happen to real people living alone. What you do has the consequences it would have in real life. Move with the arrow keys, use things with E, and get in or out of bed with Space. The keys are always shown at the bottom of the screen. There is no score. Just play as if this were your home.'),
           keysPicture()
         );
         const btn = el('button', 'qc-btn', 'Start Day 1');
@@ -6103,8 +6407,8 @@
         panel.appendChild(sticky);
         const update = () => {
           const score = intrusivenessScore(cfg);
-          fill.style.width = `${(score / 28) * 100}%`;
-          meterText.textContent = `Intrusiveness: ${score} / 28`;
+          fill.style.width = `${(score / CFG.cSetup.meterMax) * 100}%`;
+          meterText.textContent = `Intrusiveness: ${score} / ${CFG.cSetup.meterMax}`;
           startBtn.disabled = !alertStyle;
           startBtn.title = alertStyle ? '' : 'Choose how the house alerts you first';
         };
@@ -6187,7 +6491,13 @@
     function ratingScreen(dayNumber) {
       state.phase = 'rating';
       return openScreen((panel, done) => {
-        panel.append(el('h2', '', `End of Day ${dayNumber}`), el('p', 'qc-note', 'Think about the home you lived in today. One click per question.'));
+        // End-of-day line (Section 6): "This day has ended. Tasks missed: n", then the names of the missed tasks
+        const missed = lastDayMissed || [];
+        const endLine = el('div', 'qc-day-end');
+        endLine.append(el('strong', '', `This day has ended. Tasks missed: ${missed.length}`));
+        if (missed.length) endLine.append(el('div', 'qc-missed-names', missed.map((id) => TASK_BY_ID[id].label).join(' · ')));
+        panel.append(endLine, el('h2', '', `End of Day ${dayNumber}`),
+          el('p', 'qc-note', 'Think about the home you lived in today. One click per question. Each question says what 1 and 5 mean.'));
         const answers = {};
         const btn = el('button', 'qc-btn', 'Continue');
         btn.type = 'button';
@@ -6212,7 +6522,8 @@
     function susScreen(dayNumber) {
       state.phase = 'sus';
       return openScreen((panel, done) => {
-        panel.append(el('h2', '', 'About today’s smart home'), el('p', 'qc-note', 'The home you chose today. One click per statement.'));
+        panel.append(el('h2', '', 'About today’s smart home'),
+          el('p', 'qc-note', 'The home you chose today. One click per statement. (1 = strongly disagree, 5 = strongly agree)'));
         const answers = {};
         const btn = el('button', 'qc-btn', 'Continue');
         btn.type = 'button';
@@ -6780,8 +7091,10 @@
           // Frame-rate independent exponential smoothing toward the target velocity
           const rate = isTryingToMove ? ACCEL_RATE : DECEL_RATE;
           const blend = 1 - Math.exp(-rate * dtSec);
-          // Needs-help state: she moves slowly (I3 25 %, I5 50 %) until help arrives
-          const speedMul = state.needsHelp ? state.needsHelp.speed : 1;
+          // Needs-help state: she moves slowly (I3 25 %, I5 / PH 50 %) until help arrives. After a skipped meal she
+          // moves at 75 % for the rest of the day; the lower of the two applies while the needs-help state lasts.
+          const baseSpeed = state.weak ? WEAK_SPEED : 1;
+          const speedMul = state.needsHelp ? Math.min(baseSpeed, state.needsHelp.speed) : baseSpeed;
           state.vx += (input.gx * speedMul - state.vx) * blend;
           state.vy += (input.gy * speedMul - state.vy) * blend;
 
