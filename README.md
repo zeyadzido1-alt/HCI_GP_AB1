@@ -4,14 +4,14 @@
 **Module:** LZSCC.241 — Human-Computer Interaction  
 **Project:** #5 — Quiet Care (Modified)  
 **University:** Lancaster University Leipzig  
-**Status:** Interactive prototype completed — further development in progress  
-**Last updated:** 24 November 2026  
+**Status:** Core prototype implemented — final evaluation in preparation  
+**Last updated:** 7 December 2026  
 
 ## Live Prototype
 
 **[Launch Quiet Care Simulation](https://zeyadzido1-alt.github.io/HCI_GP_AB1/)**
 
-The current prototype runs directly in a web browser without requiring additional software or physical hardware.
+The prototype runs directly in a web browser without requiring additional software or physical hardware.
 
 ## Project Overview
 
@@ -19,40 +19,54 @@ Older adults living alone can face risks that other people don't notice right aw
 
 Quiet Care is a browser-based smart-home simulation that explores this trade-off. The participant plays the older resident. They move her around a four-room apartment with the keyboard, follow her daily routine, and respond when the smart home talks to them. Carers, family and emergency services are never played; they appear only as background messages in the Alerts panel.
 
-Across three in-game days, the house behaves in three different ways (Conditions A, B and C). This lets us test which notification approach keeps the resident informed and safe without becoming intrusive or overwhelming.
+Across three in-game days, the house behaves in three different ways (Conditions A, B and C). This allows us to investigate notification effectiveness, usability, trust and perceived intrusiveness.
+
 ## Research Question
 
 How effectively can a smart-home system use severity-based alerts to help carers identify and respond to risks involving older adults living alone, while maintaining trust and minimizing intrusiveness within the household?
 
-## Version 1 Prototype
+The prototype has evolved towards evaluating these concerns from the resident's perspective.
+
+## Prototype Development
 
 The first interactive prototype was presented on 17 November 2026.
 
-## Current version 
-
-Second version will be released on 30 November 2026.
+The updated prototype, including the three experimental conditions and preliminary evaluation findings, was presented on 1 December 2026.
 
 ### Implemented Features
 
 - Isometric four-room apartment containing a bedroom, bathroom, kitchen and living room.
-- Interactive older resident with keyboard-controlled movement.
-- Basic collision detection and environmental interactions (not yet production-ready).
-- Sleeping and waking functionality.
+- Keyboard-controlled resident movement and environmental interactions.
+- Collision detection and household tasks.
 - Day, sunset and night cycles.
-- 3 Days in one session.
-- Login screen, alerts and tasks panel.
+- Simulated household incidents and monitoring devices.
+- Three experimental conditions within one session.
+- Severity-based alerts and participant response options.
+- Customizable monitoring devices and intrusiveness meter.
+- In-game questionnaires and final comparison questions.
+- Automatic interaction logging and CSV data collection.
 - Browser-based deployment through GitHub Pages.
 
-### Planned Features for final version
-Session structure:
-- 3 in-game days, each using a different condition (A, B or C) in a counterbalanced order
-- A rating screen after each day (Condition C days start with a device setup screen)
-- Final comparison screen after Day 3, then a 5-minute structured debrief
-- Automated daily routine.
-- Randomized household safety incidents.
-- Simulated household sensors.
-- Severity-based alerts and notifications.
-- Caregiver monitoring interface (non playable).
+## Experimental Conditions
+
+| Condition | Description |
+|---|---|
+| Home A — Standard | Loud, full-screen red alarms. |
+| Home B — Calm | Gentler notifications with explicit severity labels. |
+| Home C — Custom | Calm notifications with participant-selected monitoring devices and an intrusiveness meter. |
+
+Each participant experiences all three conditions in an assigned order.
+
+## Controls
+
+| Key | Action |
+|---|---|
+| WASD / Arrow keys | Move the resident |
+| E | Interact with objects |
+| 1 | I'm fine |
+| 2 | Call carer |
+| 3 | Request emergency help |
+| P | Activate help pendant |
 
 ## Development Roadmap
 
@@ -60,14 +74,19 @@ Session structure:
 |---|---|---|
 | Project planning and initial research | 8 November | Completed |
 | Initial interactive prototype | 17 November | Completed |
-| Automated simulation and incident development | 29 November | In progress |
-| Evaluation-ready prototype | 6 December | Planned |
-| Participant testing and results analysis | 13 December | Planned |
+| Core simulation and monitoring functionality | 30 November | Completed |
+| Pilot evaluation and third presentation | 1 December | Completed |
+| Final testing protocol | 6 December | Completed |
+| Questionnaire confirmation and prototype freeze | 7 December | Pending |
+| Final participant testing | 9 December | Planned |
+| Data consolidation | 10 December | Planned |
+| Initial data analysis | 12 December | Planned |
+| Final presentation slides | 14 December | Planned |
 | Final presentation | 15 December | Planned |
 | Internal project completion | 17 December | Planned |
 | Final report and code submission | 18 December | Planned |
 
-Development targets are subject to group agreement and prototype readiness.
+Internal development targets are subject to group agreement and prototype readiness.
 
 ## Technology
 
@@ -105,34 +124,38 @@ Open the [live simulation](https://zeyadzido1-alt.github.io/HCI_GP_AB1/).
 
 ### Locally
 
-Clone or download this repository and open grandma-apartment/index.html in a web browser. If required, serve the directory using a local development server.
+Clone or download this repository and open `grandma-apartment/index.html` in a web browser. If required, serve the directory using a local development server.
 
 ## Evaluation
 
-The project will evaluate the effectiveness and usability of smart-home alerts through participant testing.
+A preliminary evaluation was conducted with six participants, producing 18 simulated days and 126 incident records.
 
-The proposed evaluation measures include:
+The final evaluation targets 30–35 participants using a within-subject design.
 
-- Response accuracy.
-- Response time.
-- Alert appropriateness.
-- Trust.
-- Perceived intrusiveness.
-- Overall usability.
+Evaluation measures include:
 
-We aim to recruit between five and ten participants.
+- Response accuracy and response time.
+- Alert severity matching.
+- Task disruption and perceived interruption.
+- Trust and perceived intrusiveness.
+- Overall usability using the System Usability Scale (SUS).
+- Monitoring preferences and user autonomy.
 
-The detailed experimental conditions, evaluation methodology and data collection requirements are documented in the User Evaluation Wiki page and remain subject to revision.
+Quantitative data is collected through automatic logs and questionnaires, supported by five post-game interview questions.
+
+Detailed methodology and preliminary findings are available on the [User Evaluation Wiki page](https://github.com/zeyadzido1-alt/HCI_GP_AB1/wiki/User-Evaluation).
 
 ## Team
 
-| Member | Role |
+| Member | Original Role |
 |---|---|
 | Zeyad | Project Manager; Documentation Co-Lead |
 | Yousef | Research Lead; Documentation Co-Lead |
 | Victor | Design Lead; Implementation Co-Lead |
 | Maria | Implementation Co-Lead |
 | Patrick | Evaluation Lead |
+
+Updated final-phase responsibilities are documented in [Team Roles and Contributions](https://github.com/zeyadzido1-alt/HCI_GP_AB1/wiki/Team-Roles-and-Contributions).
 
 ## Project Documentation
 
@@ -153,5 +176,8 @@ The detailed experimental conditions, evaluation methodology and data collection
 - [Project Board](https://github.com/users/zeyadzido1-alt/projects/1)
 
 ## AI Assistance Disclosure
+
+AI tools may be used to support planning, documentation and implementation. Any AI assistance will be disclosed in the final report, and all team members remain responsible for understanding and verifying their contributions.
+
 
 AI tools may be used to support planning, documentation and implementation. Any AI assistance will be disclosed in the final report, and all team members remain responsible for understanding and verifying their contributions.
