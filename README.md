@@ -46,6 +46,9 @@ The updated prototype, including the three experimental conditions and prelimina
 - In-game questionnaires and final comparison questions.
 - Automatic interaction logging and CSV data collection.
 - Browser-based deployment through GitHub Pages.
+- Read-only carer dashboard displaying resident status, task progress and severity-based notifications.
+- Automatic upload tracking and local storage of pending evaluation results.
+
 
 ## Experimental Conditions
 
