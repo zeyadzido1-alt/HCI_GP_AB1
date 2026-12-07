@@ -108,11 +108,14 @@ All household incidents and sensors are simulated. No physical sensors or additi
     ├── grandma-apartment/
     │   ├── assets/
     │   ├── index.html
+    │   ├── carer.html
+    │   ├── config.js
     │   ├── style.css
     │   ├── game.js
     │   └── README.md
     ├── index.html
     └── README.md
+
 
 The grandma-apartment directory contains the simulation implementation. The root index.html provides access to the prototype through GitHub Pages.
 
