@@ -6410,7 +6410,6 @@
           build: (box) => {
             box.append(
               el('p', 'qc-tut-lead', 'Quiet Care is a short research game (about 15 minutes). You live three days in the life of Margaret, 78, who lives alone in a smart home.'),
-              tutHousePicture(),
               tutSection('What the game simulates',
                 tutGrid([
                   tutCard('people', 'An older person living alone', 'Margaret has heart problems and high blood pressure, so taking her pills on time really matters.'),
