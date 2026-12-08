@@ -2480,6 +2480,60 @@
         .qc-consent input { width: 26px; height: 26px; }
         .qc-day-end { background: #2A2547; color: #fff; border-radius: 12px; padding: 12px 16px; margin: 0 0 12px; font-size: 22px; }
         .qc-day-end .qc-missed-names { margin-top: 6px; font-size: 18px; font-weight: 600; color: #f1edff; }
+        /* ---------- Tutorial (before consent) ---------- */
+        .qc-panel.qc-tut { max-width: 1040px; }
+        .qc-tut-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+        .qc-tut-kicker { font: 800 16px/1 system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: #5b4fa8;
+          background: #efebff; border-radius: 999px; padding: 6px 12px; }
+        .qc-tut-dots { display: flex; gap: 6px; }
+        .qc-tut-dot { width: 12px; height: 12px; border-radius: 50%; background: #ddd8ef; border: 2px solid #2A2547; }
+        .qc-tut-dot.seen { background: #a993e6; } .qc-tut-dot.on { background: #2A2547; transform: scale(1.2); }
+        .qc-tut-lead { font-size: 20px; font-weight: 600; margin: 4px 0 12px; }
+        .qc-tut-text { margin: 6px 0; }
+        .qc-tut-note { background: #fff8db; border: 2px solid #e2c55a; border-radius: 12px; padding: 10px 14px; font-weight: 700; margin: 14px 0 0; }
+        .qc-tut-section { margin-top: 16px; }
+        .qc-tut-icon { display: inline-grid; place-items: center; flex: none; }
+        .qc-tut-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 10px; }
+        .qc-tut-grid.three { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+        .qc-tut-card { display: flex; gap: 12px; align-items: flex-start; background: #f7f5fd; border: 2px solid #e1dcf3; border-radius: 14px; padding: 12px; }
+        .qc-tut-card-title { font-weight: 800; font-size: 18px; }
+        .qc-tut-card-text { font-size: 18px; color: #3f3a57; }
+        .qc-tut-house { background: linear-gradient(#eaf5ff, #f7f3ea); border: 2px solid #e1dcf3; border-radius: 16px; padding: 10px; }
+        .qc-tut-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; justify-content: center; font-size: 17px; color: #3f3a57; }
+        .qc-tut-legend b { display: inline-grid; place-items: center; min-width: 28px; height: 24px; border-radius: 999px; border: 2px solid #2A2547;
+          background: #fff; font-size: 13px; }
+        .qc-tut-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; justify-content: center; }
+        .qc-tut-flow-step { display: flex; flex-direction: column; align-items: center; gap: 4px; font-weight: 800; font-size: 17px; text-align: center;
+          background: #fff; border: 2px solid #e1dcf3; border-radius: 14px; padding: 10px 12px; min-width: 120px; }
+        .qc-tut-arrow { font: 900 24px system-ui, sans-serif; color: #8b80c4; }
+        .qc-tut-tasks { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 8px; }
+        .qc-tut-task { display: flex; gap: 10px; align-items: center; background: #fffbe6; border: 2px solid #e8d98f; border-radius: 12px; padding: 8px 10px; }
+        .qc-tut-task-name { font-weight: 800; font-size: 18px; }
+        .qc-tut-task-how { font-size: 17px; color: #4a4560; }
+        .qc-tut-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; align-items: start; }
+        .qc-tut-taskdemo { display: flex; flex-direction: column; gap: 4px; background: #f4f2fb; border-radius: 14px; padding: 10px; }
+        .qc-tut-taskdemo .panel-item.task-item { list-style: none; }
+        .qc-tut-badge { margin-left: auto; font: 800 16px/1 system-ui, sans-serif; color: #fff; border-radius: 999px; padding: 3px 7px; }
+        .qc-tut-badge.late { background: #b3261e; } .qc-tut-badge.missed { background: #5d5875; }
+        .qc-tut-list { margin: 0; padding-left: 22px; } .qc-tut-list li { margin: 4px 0; }
+        .qc-tut-steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+        .qc-tut-step { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px;
+          background: #f7f5fd; border: 2px solid #e1dcf3; border-radius: 14px; padding: 16px 12px 12px; }
+        .qc-tut-step-n { position: absolute; top: -12px; left: 12px; width: 30px; height: 30px; border-radius: 50%; background: #2A2547; color: #fff;
+          display: grid; place-items: center; font-weight: 900; }
+        .qc-tut-bubble { display: inline-block; background: #fff; border: 2px solid #2A2547; border-radius: 999px; padding: 4px 12px; font-weight: 800; }
+        .qc-tut-bubble.ok { background: #ddf5e5; border-color: #2f9a5b; }
+        .qc-tut-example { display: flex; flex-direction: column; gap: 8px; }
+        .qc-tut-ex-title { font-weight: 800; font-size: 18px; }
+        .qc-tut-storycard { background: #2A2547; color: #fff; border-radius: 14px; padding: 18px; font-size: 22px; font-weight: 700; text-align: center; }
+        .qc-tut-replies { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+        .qc-tut-reply { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; background: #f7f5fd;
+          border: 2px solid #e1dcf3; border-radius: 14px; padding: 12px; }
+        .qc-tut-homes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+        .qc-tut-homecard { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; background: #fff4e0;
+          border: 2px solid #e8d0a6; border-radius: 14px; padding: 12px; }
+        .qc-tut-nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; }
+        .qc-tut-nav .qc-btn:disabled { visibility: hidden; }
         .qc-instructions { background: #f3f0ff; border: 2px solid #c8bdf2; border-radius: 12px; padding: 14px 18px; margin: 10px 0; font-size: 20px; }
         .qc-keys-pic { display: flex; flex-wrap: wrap; gap: 14px 22px; align-items: flex-end; justify-content: center; margin: 16px 0 4px;
           padding: 16px; border-radius: 14px; background: #f4f2fb; }
@@ -6234,6 +6288,354 @@
       return sum * 2.5;
     }
 
+    // ======================================================================
+    // TUTORIAL (requested by the research team, shown before the consent screen):
+    // what the game is, what it simulates, what it would be for if it went live, and an illustrated
+    // mini tutorial of everything the player does. Six short pages with Back / Next.
+    // ======================================================================
+
+    // Small flat illustrations (inline SVG, drawn here so they work without any asset files)
+    const TUT_INK = '#2A2547';
+    const TUT_ICONS = {
+      bed: '<rect x="6" y="22" width="36" height="12" rx="3" fill="#c9b8f2"/><rect x="8" y="16" width="12" height="8" rx="3" fill="#fff"/><rect x="20" y="18" width="22" height="6" rx="2" fill="#a993e6"/><path d="M6 34v6M42 34v6"/>',
+      sink: '<rect x="8" y="24" width="32" height="16" rx="3" fill="#d8eef8"/><path d="M10 24h28l-3 7H13z" fill="#fff"/><path d="M24 12v8M24 12h6"/><circle cx="31" cy="15" r="1.6" fill="#7cc4ff" stroke="none"/><circle cx="31" cy="19" r="1.4" fill="#7cc4ff" stroke="none"/>',
+      oven: '<rect x="8" y="8" width="32" height="32" rx="3" fill="#e9e6ef"/><rect x="13" y="20" width="22" height="15" rx="2" fill="#ffd27a"/><circle cx="15" cy="14" r="2" fill="#fff"/><circle cx="22" cy="14" r="2" fill="#fff"/><circle cx="29" cy="14" r="2" fill="#fff"/><path d="M17 27h14" stroke="#e07a00"/>',
+      plate: '<ellipse cx="24" cy="28" rx="16" ry="9" fill="#fff"/><ellipse cx="24" cy="27" rx="9" ry="5" fill="#ffcf8a"/><path d="M10 10v12M14 10v12M10 16h4M12 22v14M38 10c-4 4-4 10 0 12v14"/>',
+      pills: '<rect x="12" y="14" width="24" height="26" rx="4" fill="#ffe1e1"/><rect x="14" y="8" width="20" height="8" rx="2" fill="#fff"/><rect x="17" y="22" width="14" height="6" rx="3" fill="#ff8a8a"/><path d="M24 22v6"/><circle cx="24" cy="34" r="2.2" fill="#8fe3ad"/>',
+      sofa: '<rect x="6" y="20" width="36" height="14" rx="4" fill="#f4a58a"/><rect x="10" y="12" width="28" height="12" rx="4" fill="#f7bfa9"/><rect x="4" y="22" width="6" height="12" rx="3" fill="#e88b6c"/><rect x="38" y="22" width="6" height="12" rx="3" fill="#e88b6c"/><path d="M9 34v5M39 34v5"/>',
+      toilet: '<rect x="12" y="8" width="16" height="12" rx="2" fill="#fff"/><path d="M10 22h26c0 8-6 12-13 12h-1c-7 0-12-4-12-12z" fill="#d8eef8"/><path d="M18 34l-2 6h14l-2-6"/>',
+      lock: '<rect x="10" y="6" width="22" height="36" rx="2" fill="#c89b6d"/><circle cx="27" cy="25" r="1.8" fill="#fff"/><rect x="28" y="26" width="14" height="12" rx="2" fill="#ffe08a"/><path d="M31 26v-3a4 4 0 0 1 8 0v3"/>',
+      house: '<path d="M6 22L24 8l18 14" fill="none"/><rect x="11" y="21" width="26" height="20" fill="#fff4e0"/><rect x="20" y="29" width="8" height="12" fill="#c89b6d"/><rect x="14" y="25" width="5" height="5" fill="#bfe3ff"/><rect x="29" y="25" width="5" height="5" fill="#bfe3ff"/>',
+      speaker: '<rect x="14" y="8" width="20" height="32" rx="5" fill="#e9e6ef"/><circle cx="24" cy="29" r="6" fill="#fff"/><circle cx="24" cy="16" r="3" fill="#fff"/><path d="M38 18c3 3 3 9 0 12" fill="none"/>',
+      camera: '<rect x="8" y="16" width="26" height="18" rx="4" fill="#e9e6ef"/><circle cx="21" cy="25" r="6" fill="#bfe3ff"/><path d="M34 22l8-4v14l-8-4z" fill="#c9b8f2"/>',
+      motion: '<circle cx="24" cy="24" r="6" fill="#c9f2d8"/><path d="M14 14a14 14 0 0 0 0 20M34 14a14 14 0 0 1 0 20M9 9a21 21 0 0 0 0 30M39 9a21 21 0 0 1 0 30" fill="none"/>',
+      pendant: '<path d="M16 6c0 8 16 8 16 0" fill="none"/><circle cx="24" cy="28" r="11" fill="#ffdddd"/><text x="24" y="33" font-size="13" font-weight="900" text-anchor="middle" fill="#2A2547" stroke="none">P</text>',
+      phone: '<rect x="14" y="5" width="20" height="38" rx="4" fill="#fff"/><rect x="17" y="11" width="14" height="22" rx="1" fill="#c9f2d8"/><circle cx="24" cy="38" r="1.8" fill="#2A2547"/>',
+      ambulance: '<rect x="4" y="16" width="28" height="18" rx="2" fill="#fff"/><path d="M32 22h7l5 6v6H32z" fill="#ffdddd"/><path d="M18 20v10M13 25h10" stroke="#c62828"/><circle cx="13" cy="36" r="4" fill="#2A2547"/><circle cx="36" cy="36" r="4" fill="#2A2547"/>',
+      heart: '<path d="M24 40S8 30 8 18a8 8 0 0 1 16-2 8 8 0 0 1 16 2c0 12-16 22-16 22z" fill="#ff8a8a"/><path d="M12 24h7l3-5 4 9 3-4h7" fill="none" stroke="#fff"/>',
+      fall: '<circle cx="15" cy="12" r="5" fill="#ffd9b8"/><path d="M15 17l8 10 12 3M23 27l-6 10M16 22l-8 4" fill="none"/><path d="M6 42h36"/><path d="M36 10l4-4M40 14h5M32 6V2" stroke="#c62828"/>',
+      unwell: '<circle cx="24" cy="24" r="16" fill="#e7f6d9"/><path d="M17 20l4 2-4 2M31 20l-4 2 4 2" fill="none"/><path d="M18 33c4-3 8-3 12 0" fill="none"/><path d="M8 10c3 0 3 4 6 4" fill="none" stroke="#7a9b4a"/>',
+      night: '<path d="M30 8a16 16 0 1 0 10 26A13 13 0 0 1 30 8z" fill="#c9b8f2"/><circle cx="12" cy="12" r="1.5" fill="#2A2547"/><circle cx="40" cy="12" r="1.5" fill="#2A2547"/>',
+      clock: '<circle cx="24" cy="24" r="17" fill="#fff"/><path d="M24 13v11l7 5" fill="none"/>',
+      weak: '<circle cx="24" cy="14" r="6" fill="#ffd9b8"/><path d="M24 20v12l-6 9M24 32l6 9M24 24l-8 6M24 24l8 6" fill="none"/><path d="M36 8c2 2 2 5 0 7" fill="none" stroke="#7a9b4a"/>',
+      sliders: '<path d="M10 14h28M10 24h28M10 34h28"/><circle cx="18" cy="14" r="4" fill="#ffe08a"/><circle cx="32" cy="24" r="4" fill="#8fe3ad"/><circle cx="22" cy="34" r="4" fill="#ff8a8a"/>',
+      chart: '<rect x="8" y="8" width="32" height="32" rx="4" fill="#fff"/><path d="M14 30v-6M20 30V18M26 30v-9M32 30V14" stroke-width="4" stroke="#3d8fd6"/>',
+      people: '<circle cx="17" cy="16" r="6" fill="#ffd9b8"/><circle cx="32" cy="18" r="5" fill="#c9b8f2"/><path d="M6 40c0-9 5-14 11-14s11 5 11 14z" fill="#bfe3ff"/><path d="M24 40c1-8 4-12 8-12s9 4 9 12z" fill="#f7bfa9"/>',
+      check: '<circle cx="24" cy="24" r="17" fill="#c9f2d8"/><path d="M15 24l6 6 12-13" fill="none" stroke-width="4"/>',
+    };
+    function tutIcon(name, size = 48) {
+      const holder = document.createElement('span');
+      holder.className = 'qc-tut-icon';
+      holder.innerHTML = `<svg viewBox="0 0 48 48" width="${size}" height="${size}" fill="none" stroke="${TUT_INK}" stroke-width="2.4"
+        stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${TUT_ICONS[name] || ''}</svg>`;
+      return holder;
+    }
+
+    // A small house with its devices (page 1)
+    function tutHousePicture() {
+      const wrap = el('div', 'qc-tut-house');
+      wrap.innerHTML = `<svg viewBox="0 0 360 200" width="100%" height="190" aria-hidden="true">
+        <polygon points="180,20 340,95 180,170 20,95" fill="#f6efe2" stroke="${TUT_INK}" stroke-width="3"/>
+        <polygon points="180,20 340,95 340,105 180,30" fill="#e2d6c1"/>
+        <line x1="180" y1="20" x2="180" y2="170" stroke="${TUT_INK}" stroke-width="2" stroke-dasharray="6 5" opacity=".45"/>
+        <line x1="100" y1="57" x2="260" y2="133" stroke="${TUT_INK}" stroke-width="2" stroke-dasharray="6 5" opacity=".45"/>
+        <rect x="200" y="62" width="34" height="18" rx="4" fill="#c9b8f2" stroke="${TUT_INK}" stroke-width="2"/>
+        <rect x="110" y="98" width="44" height="16" rx="5" fill="#f4a58a" stroke="${TUT_INK}" stroke-width="2"/>
+        <rect x="236" y="104" width="22" height="22" rx="3" fill="#e9e6ef" stroke="${TUT_INK}" stroke-width="2"/>
+        <circle cx="168" cy="122" r="9" fill="#ffd9b8" stroke="${TUT_INK}" stroke-width="2"/>
+        <rect x="160" y="130" width="16" height="20" rx="5" fill="#a993e6" stroke="${TUT_INK}" stroke-width="2"/>
+        <g font-family="system-ui, sans-serif" font-size="12" font-weight="800" fill="${TUT_INK}">
+          <g transform="translate(58 40)"><circle r="13" fill="#c9f2d8" stroke="${TUT_INK}" stroke-width="2"/><text y="4" text-anchor="middle">M</text></g>
+          <g transform="translate(300 44)"><circle r="13" fill="#e9e6ef" stroke="${TUT_INK}" stroke-width="2"/><text y="4" text-anchor="middle">S</text></g>
+          <g transform="translate(312 150)"><circle r="13" fill="#bfe3ff" stroke="${TUT_INK}" stroke-width="2"/><text y="4" text-anchor="middle">C</text></g>
+          <g transform="translate(46 150)"><circle r="13" fill="#ffe1e1" stroke="${TUT_INK}" stroke-width="2"/><text y="4" text-anchor="middle">Rx</text></g>
+          <g transform="translate(200 180)"><circle r="13" fill="#ffdddd" stroke="${TUT_INK}" stroke-width="2"/><text y="4" text-anchor="middle">P</text></g>
+        </g>
+      </svg>`;
+      const legend = el('div', 'qc-tut-legend');
+      for (const [k, txt] of [['M', 'motion sensor'], ['S', 'smart speaker'], ['C', 'camera'], ['Rx', 'pill dispenser'], ['P', 'help pendant']]) {
+        const item = el('span', '', '');
+        item.append(el('b', '', k), document.createTextNode(` ${txt}`));
+        legend.appendChild(item);
+      }
+      wrap.appendChild(legend);
+      return wrap;
+    }
+
+    function tutCard(icon, title, text, cls = '') {
+      const c = el('div', `qc-tut-card ${cls}`);
+      c.appendChild(tutIcon(icon, 44));
+      const body = el('div', 'qc-tut-card-body');
+      body.append(el('div', 'qc-tut-card-title', title));
+      if (text) body.append(el('div', 'qc-tut-card-text', text));
+      c.appendChild(body);
+      return c;
+    }
+
+    function tutSection(title, ...children) {
+      const s = el('section', 'qc-tut-section');
+      if (title) s.appendChild(el('h3', '', title));
+      s.append(...children);
+      return s;
+    }
+
+    function tutGrid(cards, cls = '') {
+      const g = el('div', `qc-tut-grid ${cls}`);
+      g.append(...cards);
+      return g;
+    }
+
+    const TUT_TASK_ICONS = {
+      get_up: ['bed', 'Space at the bed'], wash_up: ['sink', 'E at the bathroom sink (2 s)'],
+      cook_breakfast: ['oven', 'E at the oven'], eat_breakfast: ['plate', 'E at the dining table (4 s)'],
+      morning_pills: ['pills', 'E at the pill dispenser'], rest_sofa: ['sofa', 'E at the sofa (5 s)'],
+      use_bathroom: ['toilet', 'E at the toilet'], cook_dinner: ['oven', 'E at the oven'],
+      eat_dinner: ['plate', 'E at the dining table (4 s)'], evening_pills: ['pills', 'E at the pill dispenser'],
+      lock_door: ['lock', 'E at the front door'], go_to_bed: ['bed', 'Space at the bed'],
+    };
+
+    // One fake task-list row, as it looks in the game's Tasks panel
+    function tutTaskRow(cls, mark, time, label, badge = '') {
+      const li = el('div', `panel-item task-item qc-tut-taskrow ${cls}`);
+      li.append(el('span', 'task-check', mark), el('span', 'task-time', time), el('span', 'task-label', label));
+      if (badge) li.append(el('span', badge === 'late' ? 'qc-tut-badge late' : 'qc-tut-badge missed', badge));
+      return li;
+    }
+
+    function tutorialPages() {
+      return [
+        // 1. What the game is, what it simulates, what it would be for
+        {
+          title: 'Welcome to Quiet Care',
+          build: (box) => {
+            box.append(
+              el('p', 'qc-tut-lead', 'Quiet Care is a short research game (about 15 minutes). You live three days in the life of Margaret, 78, who lives alone in a smart home.'),
+              tutHousePicture(),
+              tutSection('What the game simulates',
+                tutGrid([
+                  tutCard('people', 'An older person living alone', 'Margaret has heart problems and high blood pressure, so taking her pills on time really matters.'),
+                  tutCard('house', 'A smart home that looks after her', 'Sensors, speakers, cameras, a pill dispenser and a help pendant notice what happens and can talk to her.'),
+                  tutCard('phone', 'A carer who is kept informed', 'Her carer, family or an ambulance are told when she needs help. They are never played: they appear as messages.'),
+                  tutCard('clock', 'Real-life situations', 'Everyday routines, and the things that can go wrong at home, with the consequences they would have in real life.'),
+                ])),
+              tutSection('If it went live, it would be…',
+                el('p', 'qc-tut-text', 'A calm smart-home assistant for older people who want to stay in their own home, with a simple phone app for their carer. It would notice risks such as a cooker left on, missed pills or a fall, check in gently first, and only alert other people when it is really needed. The person living there would choose which devices are switched on, so they stay in control of their privacy.'),
+                el('p', 'qc-tut-text', 'This game compares three ways such a home could work, to find out which one people would trust and actually want to live with.')),
+              tutSection('What happens in this session', tutFlow())
+            );
+          },
+        },
+        // 2. The 12 tasks
+        {
+          title: 'Your day: 12 tasks',
+          build: (box) => {
+            box.append(el('p', 'qc-tut-lead', 'Each day you go through Margaret’s routine. The Tasks panel on the right lists the 12 tasks with their planned times. Here they are, and how you do each one:'));
+            const grid = el('div', 'qc-tut-tasks');
+            for (const t of TASKS_IN_ORDER) {
+              const [icon, how] = TUT_TASK_ICONS[t.id] || ['check', ''];
+              const c = el('div', 'qc-tut-task');
+              c.appendChild(tutIcon(icon, 40));
+              const body = el('div', '');
+              body.append(el('div', 'qc-tut-task-name', `${gameClock(t.planned_s)} · ${t.label}`), el('div', 'qc-tut-task-how', how));
+              c.appendChild(body);
+              grid.appendChild(c);
+            }
+            box.appendChild(grid);
+            const rows = el('div', 'qc-tut-taskdemo');
+            rows.append(
+              tutTaskRow('next', '▶', '11:05', 'Take morning pills'),
+              tutTaskRow('done', '✓', '08:28', 'Wash up'),
+              tutTaskRow('done late', '✓', '10:48', 'Eat breakfast', 'late'),
+              tutTaskRow('missed', '✕', '19:20', 'Eat dinner', 'missed')
+            );
+            box.append(tutSection('Reading the task list',
+              el('div', 'qc-tut-two', ''),
+            ));
+            const two = box.querySelector('.qc-tut-two');
+            two.append(rows, el('ul', 'qc-tut-list', ''));
+            const ul = two.querySelector('.qc-tut-list');
+            for (const line of [
+              'The yellow NEXT TASK box and the ▶ row show what to do now.',
+              'A tick ✓ means done. “late” means it was done more than a little after its time.',
+              'Too early? The game tells you: “Not yet – … is at …”.',
+              'Skipped meals or pills are marked “missed” and can no longer be done – and they affect how Margaret feels.',
+              'At the end of the day you see how many tasks were missed.',
+            ]) ul.appendChild(el('li', '', line));
+          },
+        },
+        // 3. Moving and using things
+        {
+          title: 'Moving around and using things',
+          build: (box) => {
+            box.append(el('p', 'qc-tut-lead', 'You only need a few keys. They are always shown at the bottom of the screen while you play.'), keysPicture());
+            const steps = el('div', 'qc-tut-steps');
+            const step = (n, icon, title, text, extra = null) => {
+              const s = el('div', 'qc-tut-step');
+              s.append(el('div', 'qc-tut-step-n', String(n)), tutIcon(icon, 52), el('div', 'qc-tut-card-title', title), el('div', 'qc-tut-card-text', text));
+              if (extra) s.append(extra);
+              return s;
+            };
+            const bubble = el('span', 'qc-tut-bubble', 'E · Oven');
+            const tick = el('span', 'qc-tut-bubble ok', '✓ Cook breakfast');
+            steps.append(
+              step(1, 'house', 'Walk there', 'Use the arrow keys (or W A S D) to walk Margaret to the object.'),
+              step(2, 'oven', 'Look for the hint', 'When she is close enough, a small hint appears above her.', bubble),
+              step(3, 'check', 'Press the key', 'Press E (or Space at the bed). The task ticks in the list.', tick)
+            );
+            box.append(tutSection('Doing a task in three steps', steps));
+            box.append(tutSection('Good to know', tutGrid([
+              tutCard('sink', 'Some tasks take a moment', 'Washing up, eating and resting on the sofa take a few seconds. She cannot walk until they are finished.'),
+              tutCard('bed', 'The bed uses Space', 'Space gets her up in the morning and puts her to bed in the evening.'),
+              tutCard('pendant', 'P is her help pendant', 'It works at any time, wherever she is, and calls for help.'),
+              tutCard('clock', 'Watch the clock', 'The clock top-left shows the time of day. A whole day lasts at most 3 minutes.'),
+            ])));
+          },
+        },
+        // 4. When the house talks to you
+        {
+          title: 'When the house talks to you',
+          build: (box) => {
+            box.append(el('p', 'qc-tut-lead', 'Sometimes the house notices something and talks to Margaret. Depending on the home, it can be a calm message or a loud alarm:'));
+            const two = el('div', 'qc-tut-two');
+            const calm = el('div', 'qc-tut-example');
+            calm.append(el('div', 'qc-tut-ex-title', 'A calm message'),
+              stylePicture('gentle', { severity: 'LOW', text: 'Time for your pills.' }),
+              el('div', 'qc-tut-card-text', 'A soft glow and chime, with a LOW / MEDIUM / HIGH tag.'));
+            const loud = el('div', 'qc-tut-example');
+            loud.append(el('div', 'qc-tut-ex-title', 'A loud alarm'),
+              stylePicture('loud', { severity: 'MEDIUM', text: 'OVEN LEFT ON' }),
+              el('div', 'qc-tut-card-text', 'A loud sound and a red pop-up. You can still walk behind it.'));
+            two.append(calm, loud);
+            box.append(two);
+            const card = el('div', 'qc-tut-storycard', 'You feel a little tired after lunch.'); // example only, not a card from the game
+            box.append(tutSection('Story cards: how she feels',
+              el('div', 'qc-tut-two', ''),
+            ));
+            const st = box.querySelectorAll('.qc-tut-two')[1];
+            st.append(card, el('p', 'qc-tut-text', 'Sometimes a dark card tells you how Margaret feels or what happens to her. The card is the truth. The house cannot read the cards: it only knows what its devices notice.'));
+            const replies = el('div', 'qc-tut-replies');
+            for (const [k, title, text] of [
+              ['1', 'I’m fine', 'if she is fine'],
+              ['2', 'Call my carer', 'if she needs her carer'],
+              ['3', 'Emergency', 'if it is an emergency'],
+              ['P', 'Help pendant', 'works at any time'],
+            ]) {
+              const r = el('div', 'qc-tut-reply');
+              r.append(el('span', `qc-cap${k === 'P' ? ' pendant' : ''}`, k), el('div', 'qc-tut-card-title', title), el('div', 'qc-tut-card-text', text));
+              replies.appendChild(r);
+            }
+            box.append(tutSection('Answering the house', el('p', 'qc-tut-text', 'When the house asks how you are, answer as Margaret would, based on how she feels:'), replies));
+            box.append(tutSection('Who was told', tutGrid([
+              tutCard('phone', 'The Alerts panel', 'Shows messages such as “Your carer was notified.”, newest at the top.'),
+              tutCard('ambulance', 'Help called today', 'A counter at the top of the Alerts panel counts every call for help that day.'),
+            ])));
+          },
+        },
+        // 5. Things that can happen
+        {
+          title: 'Things can happen, like in real life',
+          build: (box) => {
+            box.append(el('p', 'qc-tut-lead', 'Margaret’s days are not always quiet. Things can happen to her that happen to real people living alone, for example:'));
+            box.append(tutGrid([
+              tutCard('oven', 'Something left on', 'Distractions happen: the doorbell, a phone call…'),
+              tutCard('pills', 'Pills forgotten', 'Her pills matter for her heart and blood pressure.'),
+              tutCard('fall', 'A fall', 'A trip at home can leave her on the floor.'),
+              tutCard('unwell', 'Feeling unwell', 'A card tells you how her body feels.'),
+              tutCard('lock', 'The front door', 'It should be locked before bed.'),
+              tutCard('night', 'At night', 'She may wake up and need the toilet.'),
+            ], 'three'));
+            box.append(tutSection('What you do has consequences', tutGrid([
+              tutCard('weak', 'Skipping a meal', 'She feels weak and walks more slowly for the rest of the day.'),
+              tutCard('heart', 'Missing her pills', 'She can become unwell and need help.'),
+              tutCard('ambulance', 'Help that comes too late', 'Just like in real life, she can end up in hospital – or worse.'),
+              tutCard('lock', 'Leaving the door unlocked', 'Her carer may be told at bedtime.'),
+            ])));
+            box.append(el('p', 'qc-tut-note', 'There is no score and no right or wrong way to play. Just play as if this were your home.'));
+          },
+        },
+        // 6. Three homes, questions, finish
+        {
+          title: 'Three days, three homes',
+          build: (box) => {
+            box.append(el('p', 'qc-tut-lead', 'Each of the three days takes place in a different version of Margaret’s smart home, so you try all three.'));
+            const homes = el('div', 'qc-tut-homes');
+            for (const [d, text] of [[1, 'The Day 1 home'], [2, 'The Day 2 home'], [3, 'The Day 3 home']]) {
+              const h = el('div', 'qc-tut-homecard');
+              h.append(tutIcon('house', 54), el('div', 'qc-tut-card-title', text), el('div', 'qc-tut-card-text', `Day ${d} of 3 · at most 3 minutes`));
+              homes.appendChild(h);
+            }
+            box.append(homes);
+            box.append(tutGrid([
+              tutCard('sliders', 'On one day, you design the home', 'Before that day you choose which devices are switched on and how the house alerts you. A meter shows how much the house would see of your life.'),
+              tutCard('chart', 'After each day: a few quick questions', 'Six one-click questions about that day’s home. Each question tells you what 1 and 5 mean.'),
+              tutCard('people', 'At the end: compare the homes', 'Pick which home you would choose for yourself or for a relative.'),
+              tutCard('check', 'Your answers stay anonymous', 'Everything is saved under a participant number, never your name.'),
+            ]));
+            box.append(el('p', 'qc-tut-note', 'Next: the consent screen and three short questions about you. Then the instructions are read aloud, and Day 1 begins.'));
+          },
+        },
+      ];
+    }
+
+    // Session overview strip (page 1)
+    function tutFlow() {
+      const flow = el('div', 'qc-tut-flow');
+      const steps = [['check', 'Consent'], ['people', 'Instructions'], ['house', '3 days of play'], ['chart', 'Quick questions'], ['sliders', 'Compare the homes']];
+      steps.forEach(([icon, label], i) => {
+        const s = el('div', 'qc-tut-flow-step');
+        s.append(tutIcon(icon, 40), el('div', '', label));
+        flow.appendChild(s);
+        if (i < steps.length - 1) flow.appendChild(el('span', 'qc-tut-arrow', '→'));
+      });
+      return flow;
+    }
+
+    // 1. Tutorial (before the consent screen). Back / Next through the pages; logged as tutorial_done.
+    function tutorialScreen() {
+      state.phase = 'tutorial';
+      const startedAt = performance.now();
+      const pages = tutorialPages();
+      return openScreen((panel, done) => {
+        panel.classList.add('qc-tut');
+        let page = 0;
+        const render = () => {
+          panel.replaceChildren();
+          const head = el('div', 'qc-tut-head');
+          const dots = el('div', 'qc-tut-dots');
+          pages.forEach((_, i) => dots.appendChild(el('span', `qc-tut-dot${i === page ? ' on' : i < page ? ' seen' : ''}`, '')));
+          head.append(el('span', 'qc-tut-kicker', `How the game works · ${page + 1} of ${pages.length}`), dots);
+          panel.append(head, el('h2', '', pages[page].title));
+          const box = el('div', 'qc-tut-body');
+          pages[page].build(box);
+          panel.appendChild(box);
+          const nav = el('div', 'qc-tut-nav');
+          const back = el('button', 'qc-btn qc-btn-secondary', '← Back');
+          back.type = 'button';
+          back.disabled = page === 0;
+          back.addEventListener('click', () => {
+            page -= 1;
+            render();
+          });
+          const last = page === pages.length - 1;
+          const next = el('button', 'qc-btn', last ? 'Continue to consent →' : 'Next →');
+          next.type = 'button';
+          next.addEventListener('click', () => {
+            if (last) {
+              logEvent('tutorial_done', `pages=${pages.length};seconds=${round1((performance.now() - startedAt) / 1000)}`);
+              done();
+              return;
+            }
+            page += 1;
+            render();
+          });
+          nav.append(back, next);
+          panel.appendChild(nav);
+          qcScreen.scrollTop = 0;
+        };
+        render();
+      });
+    }
+
     // 2. Consent and pre-questionnaire (one screen). Logged in File 3 with day = 0.
     function preQuestionnaireScreen() {
       state.phase = 'pre';
@@ -6823,6 +7225,7 @@
 
     async function runSession(order) {
       const sessionAtStart = session;
+      await tutorialScreen(); // brief illustrated tutorial before the consent screen
       await preQuestionnaireScreen();
       await instructionsScreen();
       for (let d = 0; d < TOTAL_DAYS; d++) {
