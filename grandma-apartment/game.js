@@ -6333,6 +6333,7 @@
 
     // A small house with its devices (page 1)
     function tutHousePicture() {
+      return document.createTextNode('');
       const wrap = el('div', 'qc-tut-house');
       wrap.innerHTML = `<svg viewBox="0 0 360 200" width="100%" height="190" aria-hidden="true">
         <polygon points="180,20 340,95 180,170 20,95" fill="#f6efe2" stroke="${TUT_INK}" stroke-width="3"/>
