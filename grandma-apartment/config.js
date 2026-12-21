@@ -37,8 +37,8 @@ window.QC_CONFIG = {
   // Automatic upload to Google Drive (Section 13). Paste the URL of the deployed Apps Script web app
   // (google-apps-script/Code.gs) and the same shared key that is set in that script.
   upload: {
-    endpoint: 'https://script.google.com/macros/s/AKfycbymiYOjbFNVbFpoNZbooN7EaVx3w30dw5AFIJye8jn0vIjryeVT-9uhdEuutc2FiSp2mg/exec',
-    key: 'b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAt',
+    endpoint: '',
+    key: '',
     timeoutS: 15,
     retries: 3,
     retryDelayS: 5,
