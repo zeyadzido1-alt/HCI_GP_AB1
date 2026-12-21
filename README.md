@@ -1,62 +1,53 @@
 
+Repository: https://github.com/zeyadzido1-alt/HCI_GP_AB1
+
 # Quiet Care — Smart-Home Monitoring Simulator
 
 **Module:** LZSCC.241 — Human-Computer Interaction  
 **Project:** #5 — Quiet Care (Modified)  
 **University:** Lancaster University Leipzig  
-**Status:** Core prototype implemented — final evaluation in preparation  
-**Last updated:** 7 December 2026  
+**Status:** Implementation and final evaluation completed  
+**Last updated:** 21 December 2026
 
 ## Live Prototype
 
-**[Launch Quiet Care Simulation](https://zeyadzido1-alt.github.io/HCI_GP_AB1/)**
-
-The prototype runs directly in a web browser without requiring additional software or physical hardware.
+[Launch Quiet Care Simulation](https://zeyadzido1-alt.github.io/HCI_GP_AB1/)
 
 ## Project Overview
 
-Older adults living alone can face risks that other people don't notice right away. But a home that alerts about everything quickly becomes distracting, intrusive or easy to ignore.
+Quiet Care is an interactive, browser-based smart-home simulation investigating the relationship between safety, trust, usability, privacy and notification intrusiveness for older adults living independently.
 
-Quiet Care is a browser-based smart-home simulation that explores this trade-off. The participant plays the older resident. They move her around a four-room apartment with the keyboard, follow her daily routine, and respond when the smart home talks to them. Carers, family and emergency services are never played; they appear only as background messages in the Alerts panel.
+Participants play Margaret, a 78-year-old resident, completing everyday household activities and responding to simulated incidents and monitoring alerts across three experimental conditions.
 
-Across three in-game days, the house behaves in three different ways (Conditions A, B and C). This allows us to investigate notification effectiveness, usability, trust and perceived intrusiveness.
+The prototype is a research simulation rather than a validated healthcare or emergency monitoring product. No physical sensors are required.
 
-## Research Question
+## Research Questions
 
-How effectively can a smart-home system use severity-based alerts to help carers identify and respond to risks involving older adults living alone, while maintaining trust and minimizing intrusiveness within the household?
+- How does notification design affect response accuracy, response time and perceived interruption?
+- How do monitoring systems affect trust and perceived intrusiveness?
+- How do users balance privacy, autonomy and safety when choosing their monitoring devices?
 
-The prototype has evolved towards evaluating these concerns from the resident's perspective.
+## Implemented Features
 
-## Prototype Development
-
-The first interactive prototype was presented on 17 November 2026.
-
-The updated prototype, including the three experimental conditions and preliminary evaluation findings, was presented on 1 December 2026.
-
-### Implemented Features
-
-- Isometric four-room apartment containing a bedroom, bathroom, kitchen and living room.
-- Keyboard-controlled resident movement and environmental interactions.
-- Collision detection and household tasks.
-- Day, sunset and night cycles.
-- Simulated household incidents and monitoring devices.
-- Three experimental conditions within one session.
+- Interactive isometric four-room apartment.
+- Keyboard-controlled resident movement and household interactions.
+- Simulated daily routines and safety incidents.
+- Three experimental monitoring conditions.
 - Severity-based alerts and participant response options.
-- Customizable monitoring devices and intrusiveness meter.
+- Customizable monitoring devices and an intrusiveness meter.
 - In-game questionnaires and final comparison questions.
 - Automatic interaction logging and CSV data collection.
+- Read-only carer dashboard.
+- Local storage and evaluation data upload tracking.
 - Browser-based deployment through GitHub Pages.
-- Read-only carer dashboard displaying resident status, task progress and severity-based notifications.
-- Automatic upload tracking and local storage of pending evaluation results.
-
 
 ## Experimental Conditions
 
 | Condition | Description |
 |---|---|
-| Home A — Standard | Loud, full-screen red alarms. |
-| Home B — Calm | Gentler notifications with explicit severity labels. |
-| Home C — Custom | Calm notifications with participant-selected monitoring devices and an intrusiveness meter. |
+| Home A — Standard | Loud, full-screen red alarms with full monitoring coverage. |
+| Home B — Calm | Gentler notifications with full monitoring coverage. |
+| Home C — Custom | Participant-selected monitoring devices and a choice between gentle and loud alerts. |
 
 Each participant experiences all three conditions in an assigned order.
 
@@ -66,115 +57,202 @@ Each participant experiences all three conditions in an assigned order.
 |---|---|
 | WASD / Arrow keys | Move the resident |
 | E | Interact with objects |
+| Space | Bed interaction |
 | 1 | I'm fine |
 | 2 | Call carer |
 | 3 | Request emergency help |
 | P | Activate help pendant |
 
-## Development Roadmap
+## Software Requirements
 
-| Phase | Target Date | Status |
-|---|---|---|
-| Project planning and initial research | 8 November | Completed |
-| Initial interactive prototype | 17 November | Completed |
-| Core simulation and monitoring functionality | 30 November | Completed |
-| Pilot evaluation and third presentation | 1 December | Completed |
-| Final testing protocol | 6 December | Completed |
-| Questionnaire confirmation and prototype freeze | 7 December | Pending |
-| Final participant testing | 9 December | Planned |
-| Data consolidation | 10 December | Planned |
-| Initial data analysis | 12 December | Planned |
-| Final presentation slides | 14 December | Planned |
-| Final presentation | 15 December | Planned |
-| Internal project completion | 17 December | Planned |
-| Final report and code submission | 18 December | Planned |
+- A modern desktop web browser with JavaScript, SVG and local storage support. A recent stable version of Chrome or Firefox is recommended.
+- Python 3.10 or newer for optional local HTTP hosting.
+- Git 2.x if cloning the repository rather than downloading the source archive.
+- Ubuntu or another operating system supporting the above tools.
 
-Internal development targets are subject to group agreement and prototype readiness.
+The prototype uses HTML5, CSS, JavaScript and SVG. No Node.js installation, npm packages or compilation step is required. The listed software versions are recommended configurations rather than verified minimum compatibility requirements.
 
-## Technology
+## Installation and Running on Ubuntu
 
-| Technology | Purpose |
-|---|---|
-| HTML | Application structure |
-| CSS | Interface styling and visual presentation |
-| JavaScript | Simulation logic and interactions |
-| SVG | Apartment, character and environmental graphics |
-| GitHub Pages | Live prototype deployment |
-| GitHub Issues and Projects | Task and progress management |
-| GitHub Wiki | Project documentation |
+Clone the repository:
 
-All household incidents and sensors are simulated. No physical sensors or additional hardware are required.
+```bash
+git clone https://github.com/zeyadzido1-alt/HCI_GP_AB1.git
+cd HCI_GP_AB1
+```
+
+Alternatively, extract the source code included in the final submission and open a terminal in the extracted repository folder.
+
+Start a local HTTP server:
+
+```bash
+python3 -m http.server 8000
+```
+
+Open the following address in a web browser:
+
+http://localhost:8000/grandma-apartment/
+
+The game should display the loading screen followed by the facilitator setup screen, where a participant ID and experimental condition order can be selected.
+
+An optional read-only carer dashboard is available at:
+
+http://localhost:8000/grandma-apartment/carer.html
+
+For demonstration purposes, use a clearly labelled dummy participant ID. Live research uploads must be disabled in the local configuration before completing demonstration sessions to avoid contaminating the evaluation dataset.
 
 ## Repository Structure
 
-    HCI_GP_AB1/
-    ├── grandma-apartment/
-    │   ├── assets/
-    │   ├── index.html
-    │   ├── carer.html
-    │   ├── config.js
-    │   ├── style.css
-    │   ├── game.js
-    │   └── README.md
-    ├── index.html
-    └── README.md
-
+```text
+HCI_GP_AB1/
+├── grandma-apartment/
+│   ├── assets/
+│   ├── index.html
+│   ├── carer.html
+│   ├── config.js
+│   ├── style.css
+│   ├── game.js
+│   └── README.md
+├── index.html
+└── README.md
+```
 
 The grandma-apartment directory contains the simulation implementation. The root index.html provides access to the prototype through GitHub Pages.
 
-## Running the Prototype
+## Development Completion
 
-### Online
-
-Open the [live simulation](https://zeyadzido1-alt.github.io/HCI_GP_AB1/).
-
-### Locally
-
-Clone or download this repository and open `grandma-apartment/index.html` in a web browser. If required, serve the directory using a local development server.
-
-## Evaluation
-
-A preliminary evaluation was conducted with six participants, producing 18 simulated days and 126 incident records.
-
-The final evaluation targets 30–35 participants using a within-subject design.
-
-Evaluation measures include:
-
-- Response accuracy and response time.
-- Alert severity matching.
-- Task disruption and perceived interruption.
-- Trust and perceived intrusiveness.
-- Overall usability using the System Usability Scale (SUS).
-- Monitoring preferences and user autonomy.
-
-Quantitative data is collected through automatic logs and questionnaires, supported by five post-game interview questions.
-
-Detailed methodology and preliminary findings are available on the [User Evaluation Wiki page](https://github.com/zeyadzido1-alt/HCI_GP_AB1/wiki/User-Evaluation).
-
-## Team
-
-| Member | Original Role |
+| Phase | Status |
 |---|---|
-| Zeyad | Project Manager; Documentation Co-Lead |
-| Yousef | Research Lead; Documentation Co-Lead |
-| Victor | Design Lead; Implementation Co-Lead |
-| Maria | Implementation Co-Lead |
-| Patrick | Evaluation Lead |
+| Project planning and research | Completed |
+| Initial interactive prototype | Completed |
+| Core simulation and monitoring functionality | Completed |
+| Pilot evaluation | Completed |
+| Final testing protocol | Completed |
+| Questionnaire confirmation and prototype freeze | Completed |
+| Final participant testing | Completed |
+| Data consolidation and validation | Completed |
+| Quantitative and qualitative analysis | Completed |
+| Final presentation | Completed |
+| Final project report | Completed |
+| Recorded demonstration | Completed |
 
-Updated final-phase responsibilities are documented in [Team Roles and Contributions](https://github.com/zeyadzido1-alt/HCI_GP_AB1/wiki/Team-Roles-and-Contributions).
+## User Evaluation
+
+The evaluation consisted of an initial formative pilot study involving six participants, followed by a summative within-subject evaluation.
+
+The final evaluation produced:
+
+- 24 identifiable participant sessions.
+- 23 complete sessions covering Homes A, B and C.
+- 69 simulated days.
+- 551 incident records.
+- 10,732 interaction events.
+- 23 retained qualitative interview records.
+
+One incomplete session (PC4) was excluded from the repeated-measures quantitative comparisons. Pilot data and internal development tests were kept separate from the final dataset.
+
+Evaluation methods included:
+
+- Automatic gameplay and interaction logs.
+- Post-condition questionnaires.
+- System Usability Scale (SUS).
+- Final monitoring preference questions.
+- Five structured post-game interview questions.
+
+## Main Findings
+
+| Measure | Home A | Home B | Home C |
+|---|---:|---:|---:|
+| Median reply accuracy | 42.9% | 71.4% | 80% |
+| Median serious-event response time | 2.00 s | 3.30 s | 2.75 s |
+| Total false alarms | 42 | 25 | 20 |
+| Total incorrect "I'm fine" responses while hurt | 21 | 13 | 6 |
+| Median perceived interruption (1–5) | 4 | 3 | 2 |
+| Total unmet needs | 24 | 13 | 29 |
+
+Home A produced the fastest responses but the lowest reply accuracy. Home B achieved the fewest unmet needs in the simulation, while Home C provided the highest reply accuracy and lowest perceived interruption.
+
+The mean overall SUS score was 56.85. Additionally, 22 of 23 participants preferred to live in Home B or Home C.
+
+The findings demonstrate trade-offs between notification effectiveness, privacy and monitoring coverage within the simulated environment.
+
+## Evaluation Data and Analysis Reproduction
+
+The prototype produces four CSV files per participant:
+
+- `events.csv` — recorded interactions and gameplay events.
+- `incidents.csv` — incident details, alerts, responses and outcomes.
+- `ratings.csv` — questionnaire responses and usability ratings.
+- `days.csv` — daily performance and simulated outcomes.
+
+Anonymised evaluation logs and supporting analysis documents are to be included separately in the final coursework submission archive rather than published as identifiable participant data on GitHub.
+
+### Quantitative analysis
+
+To reproduce the reported comparisons:
+
+1. Open the participant CSV files using Python, spreadsheet software or an equivalent statistical analysis tool.
+2. Group files using the anonymised participant identifiers.
+3. Exclude incomplete sessions, superseded exports and internal development tests.
+4. Retain the 23 complete sessions for the main within-subject comparisons.
+5. Group the relevant observations by Homes A, B and C.
+6. Calculate participant-level response accuracy, response time, false alarms, unmet needs and questionnaire ratings.
+7. Calculate descriptive totals and medians for each condition.
+8. Use Friedman tests for three-condition comparisons, Wilcoxon signed-rank tests for paired comparisons and Spearman correlations for monitoring intrusiveness and associated outcomes.
+9. Calculate the overall SUS score using the standard 10-item SUS scoring method.
+
+Statistical significance values are exploratory because multiple comparisons were not corrected.
+
+The quantitative analysis document provides the metric definitions, exclusions and reported results. No standalone automated analysis script is supplied in this repository.
+
+### Qualitative analysis
+
+The five post-game interview questions were analysed using descriptive thematic coding.
+
+Seven direct participant responses were treated as primary evidence, while sixteen facilitator summaries were treated as supplementary observations because their provenance could not be independently confirmed.
+
+The qualitative analysis document contains the coding results, participant quotations, recurring themes and limitations.
+
+### Expected analysis output
+
+The reproduced results should show median reply accuracy of approximately 42.9%, 71.4% and 80% for Homes A, B and C respectively, alongside an overall mean SUS score of 56.85, when using the same inclusion criteria and metric definitions.
+
+Further methodological details are available on the [User Evaluation Wiki](https://github.com/zeyadzido1-alt/HCI_GP_AB1/wiki/User-Evaluation) and the [Final Report Wiki](https://github.com/zeyadzido1-alt/HCI_GP_AB1/wiki/Final-Report).
+
+## Limitations and Future Work
+
+- Participants were predominantly young adults role-playing an older resident.
+- The final sample was smaller than the original recruitment target.
+- Condition orders were not fully balanced.
+- Home C changes both monitoring coverage and notification preferences.
+- Some interview summaries could not be independently verified.
+- Results concern simulated outcomes rather than real-world healthcare effectiveness.
+
+Future improvements include severity-sensitive alerts, clearer monitoring coverage warnings, improved medication response windows, an always-available help action and evaluation with representative older adults.
+
+## Team and Contributions
+
+| Member | Original Role | Final-Phase Responsibilities |
+|---|---|---|
+| Zeyad | Project Manager; Documentation Co-Lead | Presentation, project management and quality control |
+| Yousef | Research Lead; Documentation Co-Lead | Research and analysis support |
+| Victor | Design Lead; Implementation Co-Lead | Implementation and data analysis support |
+| Maria | Implementation Co-Lead | Data management and technical support |
+| Patrick | Evaluation Lead | Evaluation analysis and final report |
+
+Further individual contributions are documented in the project wiki and weekly progress logs.
 
 ## Project Documentation
 
-| Page | Description |
-|---|---|
-| [Wiki Home](https://github.com/zeyadzido1-alt/HCI_GP_AB1/wiki) | Project overview and navigation |
-| [Project Plan](https://github.com/zeyadzido1-alt/HCI_GP_AB1/wiki/Project-Plan) | Development phases and objectives |
-| [Research and Requirements](https://github.com/zeyadzido1-alt/HCI_GP_AB1/wiki/Research-and-Requirements) | Background research and system requirements |
-| [Design and Prototyping](https://github.com/zeyadzido1-alt/HCI_GP_AB1/wiki/Design-and-Prototyping) | Design decisions and prototype development |
-| [User Evaluation](https://github.com/zeyadzido1-alt/HCI_GP_AB1/wiki/User-Evaluation) | Evaluation methodology and results |
-| [Team Roles and Contributions](https://github.com/zeyadzido1-alt/HCI_GP_AB1/wiki/Team-Roles-and-Contributions) | Team responsibilities |
-| [Weekly Progress Logs](https://github.com/zeyadzido1-alt/HCI_GP_AB1/wiki/Weekly-Progress-Logs) | Weekly progress and individual contributions |
-| [Meeting Notes and Decisions](https://github.com/zeyadzido1-alt/HCI_GP_AB1/wiki/Meeting-Notes-and-Decisions) | Group decisions and milestones |
+- [Wiki Home](https://github.com/zeyadzido1-alt/HCI_GP_AB1/wiki)
+- [Project Plan](https://github.com/zeyadzido1-alt/HCI_GP_AB1/wiki/Project-Plan)
+- [Research and Requirements](https://github.com/zeyadzido1-alt/HCI_GP_AB1/wiki/Research-and-Requirements)
+- [Design and Prototyping](https://github.com/zeyadzido1-alt/HCI_GP_AB1/wiki/Design-and-Prototyping)
+- [User Evaluation](https://github.com/zeyadzido1-alt/HCI_GP_AB1/wiki/User-Evaluation)
+- [Final Report](https://github.com/zeyadzido1-alt/HCI_GP_AB1/wiki/Final-Report)
+- [Team Roles and Contributions](https://github.com/zeyadzido1-alt/HCI_GP_AB1/wiki/Team-Roles-and-Contributions)
+- [Weekly Progress Logs](https://github.com/zeyadzido1-alt/HCI_GP_AB1/wiki/Weekly-Progress-Logs)
+- [Meeting Notes and Decisions](https://github.com/zeyadzido1-alt/HCI_GP_AB1/wiki/Meeting-Notes-and-Decisions)
 
 ## Project Management
 
@@ -183,7 +261,6 @@ Updated final-phase responsibilities are documented in [Team Roles and Contribut
 
 ## AI Assistance Disclosure
 
-AI tools may be used to support planning, documentation and implementation. Any AI assistance will be disclosed in the final report, and all team members remain responsible for understanding and verifying their contributions.
+Generative AI tools, including ChatGPT, were used to support project planning, documentation, research organization, data analysis, visualization and presentation preparation.
 
-
-AI tools may be used to support planning, documentation and implementation. Any AI assistance will be disclosed in the final report, and all team members remain responsible for understanding and verifying their contributions.
+The group remains responsible for the implementation, experimental procedures, interpretation of findings and verification of the submitted work.
