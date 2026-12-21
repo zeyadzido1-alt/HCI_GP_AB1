@@ -1,71 +1,72 @@
-# Quiet Care — Smart-Home Monitoring Simulator
+
+# Quiet Care — Simulation Implementation
 
 **Module:** LZSCC.241 — Human-Computer Interaction  
-**Project:** #5 — Quiet Care (Modified)  
 **University:** Lancaster University Leipzig  
-**Status:** Simulation prototype development
+**Status:** Final prototype completed  
+**Last updated:** 21 December 2026
 
-## Project Overview
+## Overview
 
-Quiet Care is a browser-based interactive smart-home simulation exploring how carers identify and respond to safety risks involving older adults living alone.
+This directory contains the completed Quiet Care smart-home monitoring simulation, developed to investigate notification effectiveness, usability, privacy, trust and user autonomy from the perspective of an older resident living independently.
 
-Following positive lecturer feedback, our initial development will focus on the **animated home simulation**, with the monitoring dashboard planned for a later phase.
+## Implementation
 
-## Research Question
+The simulation uses HTML5, CSS, JavaScript and SVG.
 
-How effectively can a smart-home system use severity-based alerts to help carers identify and respond to risks involving older adults living alone, while maintaining trust and minimizing intrusiveness?
+Implemented functionality includes:
 
-## Current Prototype — 16 November 2026
+- Interactive isometric apartment.
+- Resident movement and household interactions.
+- Simulated daily routines and incidents.
+- Three experimental monitoring conditions.
+- Severity-based notifications.
+- Customizable monitoring devices.
+- Intrusiveness scoring.
+- Read-only carer dashboard.
+- In-game questionnaires.
+- Automatic interaction logging and CSV exports.
 
-Our first prototype will focus on:
+## File Structure
 
-- A four-room home: bedroom, bathroom, kitchen and living room.
-- An animated older resident moving between rooms.
-- A simulated daily routine, from waking up to going to sleep.
-- An initial household safety incident, if feasible.
-
-**Goal:** Demonstrate a working home simulation at the 16 November workshop.
-
-## Future Development
-
-After the initial prototype, we plan to introduce:
-
-- Randomized household safety incidents.
-- Simulated sensors for detecting incidents.
-- Severity-based alerts and notifications.
-- A monitoring dashboard with response options.
-- Interaction logging for user evaluation.
-
-## Team
-
-| Member | Role |
+| File | Purpose |
 |---|---|
-| Zeyad | Project Manager; Documentation Co-Lead |
-| Yousef | Research Lead; Documentation Co-Lead |
-| Victor | Design Lead; Implementation Co-Lead |
-| Maria | Implementation Co-Lead |
-| Patrick | Evaluation Lead |
+| index.html | Main simulation interface |
+| game.js | Gameplay, incident handling and interaction logic |
+| config.js | Simulation settings, timings and data upload configuration |
+| style.css | Interface styling |
+| carer.html | Read-only carer monitoring dashboard |
+| assets/ | Graphical resources and simulation assets |
 
-## Technology
+## Running the Prototype
 
-**Proposed:** HTML, CSS and JavaScript.
+The prototype can be accessed through [GitHub Pages](https://zeyadzido1-alt.github.io/HCI_GP_AB1/).
 
-The simulation will run in a web browser without requiring physical sensors or additional hardware.
+For local execution, open a terminal in the root repository directory and run:
+
+```bash
+python3 -m http.server 8000
+```
+
+Then open:
+
+http://localhost:8000/grandma-apartment/
+
+A modern browser with JavaScript enabled is required.
+
+For demonstration sessions, use a dummy participant identifier and disable live research uploads in the local configuration.
 
 ## Evaluation
 
-We plan to investigate response accuracy, response time, trust, alert appropriateness and perceived intrusiveness through user testing.
+The completed prototype was evaluated through a six-participant pilot study followed by a final within-subject evaluation involving 23 complete participant sessions.
 
-The detailed evaluation methodology will be finalized during development.
+The evaluation included automatic gameplay logs, questionnaires, SUS and structured post-game interviews.
 
 ## Project Documentation
 
-- [Project Wiki](../../wiki)
-- [GitHub Issues](../../issues)
-- [Project Board](../../projects)
+For complete installation instructions, evaluation results, analysis methodology, team contributions and AI assistance disclosure, refer to the following:
 
-The Wiki contains our project plan, team responsibilities and weekly contribution logs.
-
-## AI Assistance Disclosure
-
-AI tools may be used to support planning, documentation and implementation. Any AI assistance will be disclosed in the final report, and all team members remain responsible for understanding and verifying their contributions.
+- [Main README](../README.md)
+- [Project Wiki](https://github.com/zeyadzido1-alt/HCI_GP_AB1/wiki)
+- [User Evaluation](https://github.com/zeyadzido1-alt/HCI_GP_AB1/wiki/User-Evaluation)
+- [Final Report](https://github.com/zeyadzido1-alt/HCI_GP_AB1/wiki/Final-Report)
